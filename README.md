@@ -118,6 +118,10 @@ Use the installation guide:
 - [English installation guide](docs/installation.md)
 - [Russian installation guide](docs/installation.ru.md)
 
+## Application Documentation
+
+For a detailed English explanation of the app internals, request flow, functions, routes, and design tradeoffs, see [Application Documentation](docs/application.md).
+
 ## Local Run
 
 ```bash

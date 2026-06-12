@@ -14,6 +14,7 @@
 - Neutral public UI copy that avoids exposing product or admin implementation details.
 - Documentation that states product scope, fit, and security boundaries.
 - Separate English and Russian installation guides for Ansible and manual deployment.
+- Detailed English application documentation for modules, functions, routes, and tradeoffs.
 
 ## Next
 
