@@ -111,6 +111,13 @@ ADMIN_PATH=/admin
 
 Минимальный CSS публичного экрана встроен inline, чтобы не светить отдельный public asset URL, который намекает на слой защиты.
 
+## Установка
+
+Используйте отдельную инструкцию:
+
+- [Инструкция на русском](docs/installation.ru.md)
+- [Инструкция на английском](docs/installation.md)
+
 ## Локальный Запуск
 
 ```bash
@@ -119,88 +126,6 @@ npm run dev
 ```
 
 Откройте `http://localhost:3003/admin-gate`.
-
-## Production Build
-
-```bash
-npm ci
-npm run build
-npm start
-```
-
-## Nginx
-
-Установите include из `nginx/admin-gate.conf` и добавьте его в нужный `server` block:
-
-```nginx
-upstream admin_gate {
-    server 127.0.0.1:3003;
-}
-
-upstream admin_backend {
-    server 127.0.0.1:8080;
-}
-
-server {
-    server_name example.com;
-
-    include /etc/nginx/includes/admin_gate.conf;
-}
-```
-
-Include защищает настроенный route prefix и проксирует `/admin-gate` в этот сервис. По умолчанию защищается `/admin`, но prefix можно заменить на любой другой, например `/makaroshki`.
-
-Если используете статический файл `nginx/admin-gate.conf` напрямую, замените в нем блок `location ^~ /admin` на нужный route prefix. Ansible-шаблон делает это через `admin_gate_protected_path`.
-
-Можно подключить include к одному конкретному домену, как в примере выше, или к более широкому/default `server` block, если одинаковая защита нужна на весь nginx virtual host.
-
-## Ansible
-
-Деплой Docker + nginx:
-
-```bash
-ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
-  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
-  -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
-  -e admin_gate_smtp_host='smtp.example.com' \
-  -e admin_gate_smtp_port='465' \
-  -e admin_gate_smtp_secure='true' \
-  -e admin_gate_smtp_user='mailer@example.com' \
-  -e admin_gate_smtp_pass='change-me' \
-  -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e admin_gate_protected_path='/makaroshki' \
-  -e admin_backend_upstream='http://127.0.0.1:8080'
-```
-
-Playbook копирует текущий checkout в `/opt/admin-gate`, пишет `/opt/admin-gate/.env`, собирает локальный Docker image, перезапускает контейнер на `127.0.0.1:3003`, устанавливает nginx include, проверяет nginx и reload’ит nginx.
-
-Для настоящих секретов используйте inventory variables или Ansible Vault, а не передачу значений через shell history.
-
-Полезные переменные деплоя:
-
-```yaml
-admin_gate_deploy_dir: /opt/admin-gate
-admin_gate_container_name: admin-gate
-admin_gate_image_name: admin-gate:local
-admin_gate_host: 127.0.0.1
-admin_gate_port: 3003
-admin_gate_email_whitelist:
-  - owner@example.com
-  - admin@example.com
-admin_gate_protected_path: /makaroshki
-admin_backend_upstream: http://127.0.0.1:8080
-admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
-admin_gate_install_docker: true
-```
-
-## Docker
-
-Сборка и запуск:
-
-```bash
-docker build -t admin-gate .
-docker run --rm -p 3003:3003 --env-file .env admin-gate
-```
 
 ## Проверки
 

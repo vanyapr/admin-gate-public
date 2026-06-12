@@ -111,6 +111,13 @@ Public screen copy is intentionally neutral. It should tell an allowed user what
 
 The gate screen keeps its minimal CSS inline, so it does not expose an extra public asset URL that hints at the protection layer.
 
+## Installation
+
+Use the installation guide:
+
+- [English installation guide](docs/installation.md)
+- [Russian installation guide](docs/installation.ru.md)
+
 ## Local Run
 
 ```bash
@@ -119,88 +126,6 @@ npm run dev
 ```
 
 Open `http://localhost:3003/admin-gate`.
-
-## Production Build
-
-```bash
-npm ci
-npm run build
-npm start
-```
-
-## Nginx
-
-Install the include from `nginx/admin-gate.conf` and add it inside the target `server` block:
-
-```nginx
-upstream admin_gate {
-    server 127.0.0.1:3003;
-}
-
-upstream admin_backend {
-    server 127.0.0.1:8080;
-}
-
-server {
-    server_name example.com;
-
-    include /etc/nginx/includes/admin_gate.conf;
-}
-```
-
-The include protects the configured route prefix and proxies `/admin-gate` to this service. By default the protected prefix is `/admin`, but it can be changed to any prefix, for example `/makaroshki`.
-
-When using the static `nginx/admin-gate.conf` file directly, edit its `location ^~ /admin` block to the route prefix you want to protect. The Ansible template uses `admin_gate_protected_path` for this.
-
-You can attach the include to one specific domain, as shown above, or to a wider/default `server` block when the same admin protection should apply across the whole nginx virtual host.
-
-## Ansible
-
-Docker + nginx deployment:
-
-```bash
-ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
-  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
-  -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
-  -e admin_gate_smtp_host='smtp.example.com' \
-  -e admin_gate_smtp_port='465' \
-  -e admin_gate_smtp_secure='true' \
-  -e admin_gate_smtp_user='mailer@example.com' \
-  -e admin_gate_smtp_pass='change-me' \
-  -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e admin_gate_protected_path='/makaroshki' \
-  -e admin_backend_upstream='http://127.0.0.1:8080'
-```
-
-The playbook copies the current checkout to `/opt/admin-gate`, writes `/opt/admin-gate/.env`, builds a local Docker image, restarts the container on `127.0.0.1:3003`, installs the nginx include, validates nginx, and reloads nginx.
-
-Use inventory variables or Ansible Vault for real secrets instead of passing them directly in shell history.
-
-Useful deployment variables:
-
-```yaml
-admin_gate_deploy_dir: /opt/admin-gate
-admin_gate_container_name: admin-gate
-admin_gate_image_name: admin-gate:local
-admin_gate_host: 127.0.0.1
-admin_gate_port: 3003
-admin_gate_email_whitelist:
-  - owner@example.com
-  - admin@example.com
-admin_gate_protected_path: /makaroshki
-admin_backend_upstream: http://127.0.0.1:8080
-admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
-admin_gate_install_docker: true
-```
-
-## Docker
-
-Build and run:
-
-```bash
-docker build -t admin-gate .
-docker run --rm -p 3003:3003 --env-file .env admin-gate
-```
 
 ## Checks
 

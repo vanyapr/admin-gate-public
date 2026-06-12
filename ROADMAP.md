@@ -13,6 +13,7 @@
 - Polished responsive application screens with inline CSS and no public style asset path.
 - Neutral public UI copy that avoids exposing product or admin implementation details.
 - Documentation that states product scope, fit, and security boundaries.
+- Separate English and Russian installation guides for Ansible and manual deployment.
 
 ## Next
 

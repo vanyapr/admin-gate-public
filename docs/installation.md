@@ -1,0 +1,184 @@
+# Installation
+
+[Русская версия](installation.ru.md)
+
+Admin Gate can be installed in two practical ways:
+
+- with Ansible: recommended for repeatable server deployment
+- manually: useful for first checks, small servers, or custom deployment flows
+
+Both options run Admin Gate as a Docker container on `127.0.0.1:3003` and connect nginx through an include file.
+
+## Required Settings
+
+Admin Gate needs these values:
+
+```bash
+ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=mailer@example.com
+SMTP_PASS=change-me
+SMTP_FROM="Access <mailer@example.com>"
+```
+
+The protected route is configurable:
+
+```bash
+ADMIN_PATH=/admin
+```
+
+It can be `/admin`, `/makaroshki`, `/cms`, or any other route prefix nginx should protect.
+
+## Option 1: Ansible
+
+Ansible copies the current checkout to the server, writes an env file, builds the Docker image, runs the container, installs the nginx include, validates nginx, and reloads nginx.
+
+Use inventory variables or Ansible Vault for real secrets. Avoid putting real secrets directly into shell history.
+
+Example command:
+
+```bash
+ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
+  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
+  -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
+  -e admin_gate_smtp_host='smtp.example.com' \
+  -e admin_gate_smtp_port='465' \
+  -e admin_gate_smtp_secure='true' \
+  -e admin_gate_smtp_user='mailer@example.com' \
+  -e admin_gate_smtp_pass='change-me' \
+  -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
+  -e admin_gate_protected_path='/admin' \
+  -e admin_backend_upstream='http://127.0.0.1:8080'
+```
+
+Useful variables:
+
+```yaml
+admin_gate_deploy_dir: /opt/admin-gate
+admin_gate_container_name: admin-gate
+admin_gate_image_name: admin-gate:local
+admin_gate_host: 127.0.0.1
+admin_gate_port: 3003
+admin_gate_base_path: /admin-gate
+admin_gate_protected_path: /admin
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+admin_backend_upstream: http://127.0.0.1:8080
+admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+admin_gate_install_docker: true
+```
+
+After the playbook finishes, check:
+
+```bash
+docker ps --filter name=admin-gate
+curl -I http://127.0.0.1:3003/admin-gate
+nginx -t
+```
+
+## Option 2: Manual Installation
+
+Install Docker and nginx on the server first.
+
+Create an application directory:
+
+```bash
+sudo mkdir -p /opt/admin-gate
+sudo chown "$USER":"$USER" /opt/admin-gate
+```
+
+Copy the repository contents to `/opt/admin-gate`, then create `.env`:
+
+```bash
+cd /opt/admin-gate
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```bash
+PORT=3003
+ADMIN_GATE_LOCALE=en
+ADMIN_GATE_BASE_PATH=/admin-gate
+ADMIN_PATH=/admin
+ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
+ADMIN_GATE_COOKIE_NAME=admin_gate_session
+ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
+ADMIN_GATE_CODE_TTL_SECONDS=300
+ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
+ADMIN_GATE_ATTEMPT_LIMIT=10
+SMTP_HOST=smtp.example.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=mailer@example.com
+SMTP_PASS=change-me
+SMTP_FROM=Access <mailer@example.com>
+```
+
+Build and run the container:
+
+```bash
+docker build -t admin-gate:local .
+docker rm -f admin-gate || true
+docker run -d \
+  --name admin-gate \
+  --restart unless-stopped \
+  --env-file /opt/admin-gate/.env \
+  -p 127.0.0.1:3003:3003 \
+  admin-gate:local
+```
+
+Install the nginx include:
+
+```bash
+sudo mkdir -p /etc/nginx/includes
+sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
+```
+
+If the protected route is not `/admin`, edit `/etc/nginx/includes/admin_gate.conf` and change the `location ^~ /admin` block to your route prefix.
+
+Add the include inside the target nginx `server` block:
+
+```nginx
+upstream admin_gate {
+    server 127.0.0.1:3003;
+}
+
+upstream admin_backend {
+    server 127.0.0.1:8080;
+}
+
+server {
+    server_name example.com;
+
+    include /etc/nginx/includes/admin_gate.conf;
+}
+```
+
+Validate and reload nginx:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+## Verification
+
+Check the gate directly:
+
+```bash
+curl -I http://127.0.0.1:3003/admin-gate
+```
+
+Check the public route:
+
+```bash
+curl -I https://example.com/admin
+```
+
+Unauthenticated requests should redirect to `/admin-gate`. After a successful email-code check, nginx should proxy the protected route to `admin_backend`.
