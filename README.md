@@ -75,6 +75,13 @@ ADMIN_PATH=/admin
 
 `ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 
+Application texts are stored in locale files:
+
+- `src/locales/en.ts`
+- `src/locales/ru.ts`
+
+Choose the active language through `ADMIN_GATE_LOCALE`; no code changes are needed for deployment.
+
 ## Local Run
 
 ```bash

@@ -9,7 +9,7 @@
 - Minimal Ansible playbook for nginx include installation.
 - Docker image build path.
 - English and Russian documentation.
-- English and Russian application UI and email text through `ADMIN_GATE_LOCALE`.
+- English and Russian application UI and email text through file-based locales and `ADMIN_GATE_LOCALE`.
 
 ## Next
 
