@@ -21,6 +21,7 @@
 - Documentation for allowed-email management and cheap-first email checks before SMTP work.
 - WordPress `/wp-admin` and `/wp-login.php` protection examples.
 - Documentation for using ready SMTP transports such as Gmail.
+- Detailed source comments for runtime flow, tradeoffs, and expected behavior in `src`.
 
 ## Next
 

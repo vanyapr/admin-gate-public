@@ -1,5 +1,13 @@
 import type { Messages } from '../i18n';
 
+/**
+ * Russian public UI and email copy.
+ *
+ * The wording mirrors the English locale but stays neutral for the same
+ * security reason: a stranger should not learn what product or admin route sits
+ * behind the gate. The Messages type keeps this locale structurally identical
+ * to English and prevents accidental omissions during edits.
+ */
 export const messages: Messages = {
   pageTitle: 'Проверка доступа',
   gateTitle: 'Проверка доступа',
