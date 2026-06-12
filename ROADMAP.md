@@ -32,6 +32,7 @@ Links:
 - Explicit raw-prefix semantics for protected paths, matching nginx `location ^~` behavior.
 - Nginx-local session cookie fast path with `ADMIN_GATE_SESSION_TOKEN`, so protected requests do not call the Docker container after login.
 - Top-of-document navigation links in English and Russian documentation.
+- Project metadata documents: `LICENSE`, `CONTRIBUTING.md`, and `CONTRIBUTING.ru.md`.
 
 ## Next
 

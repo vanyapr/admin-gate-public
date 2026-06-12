@@ -5,7 +5,9 @@ Links:
 - [Русская версия](README.ru.md)
 - [Installation](docs/installation.md)
 - [Application documentation](docs/application.md)
+- [Contributing](CONTRIBUTING.md)
 - [Roadmap](ROADMAP.md)
+- [License](LICENSE)
 
 Minimal email-code gate for protected web routes behind nginx.
 
@@ -189,3 +191,7 @@ Open `http://localhost:3003/admin-gate`.
 npm run typecheck
 npm test
 ```
+
+## License
+
+`0BSD`. Use it, copy it, modify it, deploy it.
