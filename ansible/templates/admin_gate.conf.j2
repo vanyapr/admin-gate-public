@@ -18,7 +18,7 @@ location = /_admin_gate_auth {
     proxy_set_header X-Forwarded-Proto $scheme;
 }
 
-location ^~ {{ admin_gate_admin_path }} {
+location ^~ {{ admin_gate_protected_path }} {
     auth_request /_admin_gate_auth;
     error_page 401 =302 {{ admin_gate_base_path }};
 

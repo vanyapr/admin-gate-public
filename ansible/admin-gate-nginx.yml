@@ -10,7 +10,7 @@
     admin_gate_port: 3003
     admin_gate_container_port: 3003
     admin_gate_base_path: /admin-gate
-    admin_gate_admin_path: /admin
+    admin_gate_protected_path: "{{ admin_gate_admin_path | default('/admin') }}"
     admin_gate_locale: en
     admin_gate_cookie_name: admin_gate_session
     admin_gate_cookie_max_age_seconds: 86400

@@ -2,13 +2,13 @@
 
 [Русская версия](README.ru.md)
 
-Minimal email-code gate for admin panels behind nginx.
+Minimal email-code gate for protected web routes behind nginx.
 
 ## Problem
 
-Many small and medium projects leave `/admin`, CMS login pages, or internal panels available on the public internet. Even with strong passwords, that creates a cheap target for automated brute-force attempts, credential stuffing, noisy bot traffic, and extra load on the real admin backend.
+Many small and medium projects leave admin routes, CMS login pages, or internal panels available on the public internet. Even with strong passwords, that creates a cheap target for automated brute-force attempts, credential stuffing, noisy bot traffic, and extra load on the real backend.
 
-Admin Gate adds a small authentication layer in front of the public admin path, without changing the protected application itself.
+Admin Gate adds a small authentication layer in front of a configurable protected path, without changing the protected application itself.
 
 It is meant to cover the same practical need as a Cloudflare-style DMZ or access layer for web applications: keep sensitive admin URLs away from anonymous public traffic. The difference is that Admin Gate is self-hosted and nginx-native, so it fits projects where Cloudflare is not acceptable because of infrastructure policy, compliance, cost, traffic routing, or simple preference.
 
@@ -16,14 +16,14 @@ It is meant to cover the same practical need as a Cloudflare-style DMZ or access
 
 Admin Gate provides two-factor authentication through email:
 
-1. Nginx sends unauthenticated `/admin` requests to `/admin-gate`.
+1. Nginx sends unauthenticated requests for the protected route prefix, for example `/admin` or `/makaroshki`, to `/admin-gate`.
 2. The user enters an email address.
 3. Admin Gate checks the email against `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate sends a one-time code to that email address.
 5. After the correct code is entered, Admin Gate writes an HTTP-only JWT cookie.
-6. Nginx protects `/admin` with `auth_request` and asks Admin Gate whether the cookie is valid.
+6. Nginx protects the configured path with `auth_request` and asks Admin Gate whether the cookie is valid.
 
-The protected admin app only receives traffic after this email-code check passes.
+The protected backend only receives traffic after this email-code check passes.
 
 ## Status
 
@@ -72,6 +72,8 @@ ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
 ADMIN_GATE_ATTEMPT_LIMIT=10
 ADMIN_PATH=/admin
 ```
+
+`ADMIN_PATH` is the protected route prefix. It can be `/admin`, `/makaroshki`, `/cms`, or any other path that nginx should protect.
 
 `ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 
@@ -123,7 +125,9 @@ server {
 }
 ```
 
-The include protects `/admin` and proxies `/admin-gate` to this service.
+The include protects the configured route prefix and proxies `/admin-gate` to this service. By default the protected prefix is `/admin`, but it can be changed to any prefix, for example `/makaroshki`.
+
+When using the static `nginx/admin-gate.conf` file directly, edit its `location ^~ /admin` block to the route prefix you want to protect. The Ansible template uses `admin_gate_protected_path` for this.
 
 You can attach the include to one specific domain, as shown above, or to a wider/default `server` block when the same admin protection should apply across the whole nginx virtual host.
 
@@ -141,6 +145,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
+  -e admin_gate_protected_path='/makaroshki' \
   -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
@@ -159,6 +164,7 @@ admin_gate_port: 3003
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
+admin_gate_protected_path: /makaroshki
 admin_backend_upstream: http://127.0.0.1:8080
 admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
 admin_gate_install_docker: true

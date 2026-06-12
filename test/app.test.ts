@@ -254,6 +254,33 @@ describe('admin gate app', () => {
     expect(check.status).toBe(204);
   });
 
+  it('uses a custom protected path for session cookies and redirects', async () => {
+    const config = testConfig({ adminPath: '/makaroshki' });
+    const app = createApp({
+      config,
+      mailer: { sendCode: vi.fn().mockResolvedValue(undefined) },
+      generateCode: () => '123456'
+    });
+
+    const requestCode = await request(app)
+      .post('/admin-gate/request-code')
+      .type('form')
+      .send({ email: 'owner@example.com' });
+
+    const verify = await request(app)
+      .post('/admin-gate/verify-code')
+      .set('Cookie', requestCode.headers['set-cookie'])
+      .type('form')
+      .send({ code: '123456' });
+    const cookies = Array.isArray(verify.headers['set-cookie'])
+      ? verify.headers['set-cookie']
+      : [verify.headers['set-cookie']];
+    const redirect = await request(app).get('/admin-gate/redirect');
+
+    expect(cookies.join(';')).toContain('Path=/makaroshki');
+    expect(redirect.text).toContain('/makaroshki');
+  });
+
   it('rejects missing or invalid session cookies', async () => {
     const app = createApp({
       config: testConfig(),

@@ -2,13 +2,13 @@
 
 [English version](README.md)
 
-Минималистичный email-code gate для защиты админок за nginx.
+Минималистичный email-code gate для защиты веб-роутов за nginx.
 
 ## Проблема
 
-Многие малые и средние проекты оставляют `/admin`, страницы входа CMS или внутренние панели доступными из публичного интернета. Даже с сильными паролями это дешевый таргет для автоматического брута, credential stuffing, шумного bot traffic и лишней нагрузки на настоящую админку.
+Многие малые и средние проекты оставляют admin routes, страницы входа CMS или внутренние панели доступными из публичного интернета. Даже с сильными паролями это дешевый таргет для автоматического брута, credential stuffing, шумного bot traffic и лишней нагрузки на настоящий backend.
 
-Admin Gate добавляет небольшой слой аутентификации перед публичным admin path без изменений в защищаемом приложении.
+Admin Gate добавляет небольшой слой аутентификации перед настраиваемым protected path без изменений в защищаемом приложении.
 
 По сути проект закрывает ту же практическую задачу, что Cloudflare-style DMZ или access layer для веб-приложений: не пускать анонимный публичный трафик к чувствительным admin URL. Отличие в том, что Admin Gate self-hosted и nginx-native, поэтому подходит проектам, где Cloudflare не подходит из-за инфраструктурной политики, compliance, стоимости, роутинга трафика или просто предпочтений.
 
@@ -16,14 +16,14 @@ Admin Gate добавляет небольшой слой аутентифика
 
 Admin Gate дает двухфакторную аутентификацию через email:
 
-1. Nginx отправляет неаутентифицированные запросы к `/admin` на `/admin-gate`.
+1. Nginx отправляет неаутентифицированные запросы к защищаемому path на `/admin-gate`.
 2. Пользователь вводит email.
 3. Admin Gate проверяет email по `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate отправляет одноразовый код на этот email.
 5. После ввода правильного кода Admin Gate ставит HTTP-only JWT cookie.
-6. Nginx защищает `/admin` через `auth_request` и спрашивает Admin Gate, валидна ли cookie.
+6. Nginx защищает настроенный path через `auth_request` и спрашивает Admin Gate, валидна ли cookie.
 
-Защищаемая админка получает трафик только после успешной проверки email-кода.
+Защищаемый backend получает трафик только после успешной проверки email-кода.
 
 ## Статус
 
@@ -72,6 +72,8 @@ ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
 ADMIN_GATE_ATTEMPT_LIMIT=10
 ADMIN_PATH=/admin
 ```
+
+`ADMIN_PATH` — защищаемый route prefix. Это может быть `/admin`, `/makaroshki`, `/cms` или любой другой path, который должен защищать nginx.
 
 `ADMIN_GATE_LOCALE` управляет языком интерфейса приложения и email-текстов. Поддерживаются значения `en` и `ru`.
 
@@ -123,7 +125,9 @@ server {
 }
 ```
 
-Include защищает `/admin` и проксирует `/admin-gate` в этот сервис.
+Include защищает настроенный route prefix и проксирует `/admin-gate` в этот сервис. По умолчанию защищается `/admin`, но prefix можно заменить на любой другой, например `/makaroshki`.
+
+Если используете статический файл `nginx/admin-gate.conf` напрямую, замените в нем блок `location ^~ /admin` на нужный route prefix. Ansible-шаблон делает это через `admin_gate_protected_path`.
 
 Можно подключить include к одному конкретному домену, как в примере выше, или к более широкому/default `server` block, если одинаковая защита нужна на весь nginx virtual host.
 
@@ -141,6 +145,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
+  -e admin_gate_protected_path='/makaroshki' \
   -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
@@ -159,6 +164,7 @@ admin_gate_port: 3003
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
+admin_gate_protected_path: /makaroshki
 admin_backend_upstream: http://127.0.0.1:8080
 admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
 admin_gate_install_docker: true
