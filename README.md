@@ -2,7 +2,24 @@
 
 Minimal email-code gate for admin panels behind nginx.
 
-The app sends a one-time code to an allowed email address. After a successful check it writes an HTTP-only JWT cookie. Nginx protects `/admin` with `auth_request` and asks Admin Gate whether the cookie is still valid.
+## Problem
+
+Many small and medium projects leave `/admin`, CMS login pages, or internal panels available on the public internet. Even with strong passwords, that creates a cheap target for automated brute-force attempts, credential stuffing, noisy bot traffic, and extra load on the real admin backend.
+
+Admin Gate adds a small authentication layer in front of the public admin path, without changing the protected application itself.
+
+## How It Works
+
+Admin Gate provides two-factor authentication through email:
+
+1. Nginx sends unauthenticated `/admin` requests to `/admin-gate`.
+2. The user enters an email address.
+3. Admin Gate checks the email against `ADMIN_GATE_EMAIL_WHITELIST`.
+4. Admin Gate sends a one-time code to that email address.
+5. After the correct code is entered, Admin Gate writes an HTTP-only JWT cookie.
+6. Nginx protects `/admin` with `auth_request` and asks Admin Gate whether the cookie is valid.
+
+The protected admin app only receives traffic after this email-code check passes.
 
 ## Status
 
