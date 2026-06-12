@@ -178,7 +178,10 @@ Use the installation guide:
 
 ## Application Documentation
 
-For a detailed English explanation of the app internals, request flow, functions, routes, and design tradeoffs, see [Application Documentation](docs/application.md).
+For detailed app internals, request flow, functions, routes, and design tradeoffs:
+
+- [English application documentation](docs/application.md)
+- [Russian application documentation](docs/application.ru.md)
 
 ## Local Run
 

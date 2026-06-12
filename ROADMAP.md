@@ -1,5 +1,7 @@
 # Roadmap
 
+[Русская версия](ROADMAP.ru.md)
+
 ## Done
 
 - Public repository baseline: secrets moved to environment variables.
