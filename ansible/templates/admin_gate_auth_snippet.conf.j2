@@ -1,2 +1,3 @@
-auth_request /_admin_gate_auth;
-error_page 401 =302 {{ admin_gate_base_path }}?return_to=$request_uri;
+if ($admin_gate_has_session = 0) {
+    return 302 {{ admin_gate_base_path }}?return_to=$request_uri;
+}

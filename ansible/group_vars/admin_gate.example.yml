@@ -3,7 +3,7 @@
 # The real file is ignored by git so secrets do not get committed.
 
 # Required secrets/settings.
-admin_gate_jwt_secret: "change-me-to-a-long-random-string-at-least-32-chars"
+admin_gate_session_token: "change_me_to_a_random_base64url_or_hex_value_32_chars_min"
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com

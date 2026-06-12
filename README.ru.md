@@ -16,13 +16,13 @@ Admin Gate добавляет небольшой слой аутентифика
 
 Admin Gate дает двухфакторную аутентификацию через email:
 
-1. Nginx перехватывает запросы к защищаемому path и спрашивает Admin Gate, есть ли у браузера валидная gate-cookie.
+1. Nginx перехватывает запросы к защищаемому path и проверяет, есть ли у браузера валидная gate-cookie.
 2. Пользователь вводит email.
 3. Admin Gate проверяет email по `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate отправляет одноразовый код на этот email.
-5. После ввода правильного кода Admin Gate ставит HTTP-only JWT cookie.
+5. После ввода правильного кода Admin Gate ставит HTTP-only cookie с opaque session token.
 6. Браузер возвращается на исходный защищаемый URL.
-7. Nginx снова проверяет cookie через `auth_request`. Если cookie валидна, nginx продолжает обычный handler для этого route.
+7. Nginx проверяет cookie локально через `$cookie_admin_gate_session` и `map`. Если cookie валидна, nginx продолжает обычный handler для этого route.
 
 Исходный route сайта получает трафик только после успешной проверки email-кода. В терминах nginx Admin Gate — это guard перед настроенным route prefix; после валидной cookie nginx продолжает запрос в следующий upstream, PHP handler, static handler или существующую site chain. Admin Gate не обязан сам проксировать защищаемое приложение.
 
@@ -62,7 +62,7 @@ Admin Gate — это не:
 Репозиторий подготовлен к публичной публикации:
 
 - секреты читаются из environment variables
-- nginx не хранит shared secrets
+- nginx хранит только opaque session token, нужный для локальной проверки cookie
 - nginx ограничивает частоту запросов email-кода и проверки кода до попадания трафика в Node.js
 - production build работает через TypeScript
 - тесты запускаются с coverage gate
@@ -82,7 +82,7 @@ cp .env.example .env
 Обязательные переменные:
 
 ```bash
-ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_SESSION_TOKEN=change_me_to_a_random_base64url_or_hex_value_32_chars_min
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 SMTP_HOST=smtp.example.com
 SMTP_PORT=465
@@ -107,6 +107,8 @@ ADMIN_PATHS=/admin,/makaroshki
 ```
 
 `ADMIN_PATHS` — список защищаемых nginx-style prefixes через запятую. Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие prefixes, которые должен защищать nginx. Prefix matching намеренно raw: `/wp-admin` также покрывает `/wp-admin.jpg`, потому что nginx `location ^~ /wp-admin` работает так же. `ADMIN_PATH=/admin` все еще поддерживается для старых single-path деплоев.
+
+`ADMIN_GATE_SESSION_TOKEN` — значение, которое nginx принимает в успешной gate-cookie. Сгенерируйте случайное base64url или hex значение длиной минимум 32 символа. Ротация этого значения инвалидирует текущие gate-сессии.
 
 Пример для WordPress:
 

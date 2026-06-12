@@ -13,7 +13,7 @@ export type AppConfig = {
   adminPath: string;
   adminPaths: string[];
   adminCookiePath: string;
-  jwtSecret: string;
+  sessionToken: string;
   emailWhitelist: string[];
   cookieName: string;
   cookieMaxAgeMs: number;
@@ -148,6 +148,42 @@ const localeFromEnv = (env: NodeJS.ProcessEnv): 'en' | 'ru' => {
 };
 
 /**
+ * Validate the cookie name used by both Express and nginx.
+ *
+ * The nginx fast path reads cookies through variables such as
+ * `$cookie_admin_gate_session`. Keeping names to letters, digits, and
+ * underscores avoids config-generation surprises and still covers the boring
+ * production case this project is built for.
+ */
+const cookieNameFromEnv = (env: NodeJS.ProcessEnv): string => {
+  const value = env.ADMIN_GATE_COOKIE_NAME || 'admin_gate_session';
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)) {
+    throw new Error(
+      'Environment variable ADMIN_GATE_COOKIE_NAME must contain only letters, digits, and underscores'
+    );
+  }
+  return value;
+};
+
+/**
+ * Read the opaque session token nginx compares on every protected request.
+ *
+ * This token is intentionally static until rotation. After a successful code
+ * check, the app writes it into an HTTP-only cookie; nginx then compares the
+ * cookie value locally without calling the app container. The character set is
+ * restricted so the same value can be safely rendered into nginx config.
+ */
+const sessionTokenFromEnv = (env: NodeJS.ProcessEnv): string => {
+  const value = required(env, 'ADMIN_GATE_SESSION_TOKEN');
+  if (!/^[A-Za-z0-9_-]{32,}$/.test(value)) {
+    throw new Error(
+      'Environment variable ADMIN_GATE_SESSION_TOKEN must be at least 32 chars and contain only letters, digits, underscores, or hyphens'
+    );
+  }
+  return value;
+};
+
+/**
  * Convert process environment into AppConfig.
  *
  * This function is the only place that knows environment variable names. It
@@ -175,9 +211,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
     adminPath: adminPaths[0],
     adminPaths,
     adminCookiePath: adminPaths.length === 1 ? adminPaths[0] : '/',
-    jwtSecret: required(env, 'ADMIN_GATE_JWT_SECRET'),
+    sessionToken: sessionTokenFromEnv(env),
     emailWhitelist,
-    cookieName: env.ADMIN_GATE_COOKIE_NAME || 'admin_gate_session',
+    cookieName: cookieNameFromEnv(env),
     cookieMaxAgeMs: intFromEnv(env, 'ADMIN_GATE_COOKIE_MAX_AGE_SECONDS', 24 * 60 * 60) * 1000,
     codeTtlMs: intFromEnv(env, 'ADMIN_GATE_CODE_TTL_SECONDS', 5 * 60) * 1000,
     attemptWindowMs: intFromEnv(env, 'ADMIN_GATE_ATTEMPT_WINDOW_SECONDS', 10 * 60) * 1000,

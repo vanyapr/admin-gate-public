@@ -16,13 +16,13 @@ It is meant to cover the same practical need as a Cloudflare-style DMZ or access
 
 Admin Gate provides two-factor authentication through email:
 
-1. Nginx intercepts requests for the protected route prefix, for example `/admin` or `/makaroshki`, and asks Admin Gate whether the browser already has a valid gate cookie.
+1. Nginx intercepts requests for the protected route prefix, for example `/admin` or `/makaroshki`, and checks whether the browser already has a valid gate cookie.
 2. The user enters an email address.
 3. Admin Gate checks the email against `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate sends a one-time code to that email address.
-5. After the correct code is entered, Admin Gate writes an HTTP-only JWT cookie.
+5. After the correct code is entered, Admin Gate writes an HTTP-only cookie with an opaque session token.
 6. The browser returns to the originally requested protected URL.
-7. Nginx checks the cookie again through `auth_request`. If it is valid, nginx continues the normal configured handler for that route.
+7. Nginx checks the cookie locally through `$cookie_admin_gate_session` and a `map`. If it is valid, nginx continues the normal configured handler for that route.
 
 The original site route receives traffic only after this email-code check passes. In nginx terms, Admin Gate is a guard in front of the configured route prefix; after the cookie is valid, nginx continues to the next configured upstream, PHP handler, static handler, or existing site chain. Admin Gate does not have to proxy the protected application itself.
 
@@ -62,7 +62,7 @@ The intended model is blunt and practical: block anonymous public traffic before
 This repository is prepared to be public:
 
 - secrets are read from environment variables
-- nginx does not contain shared secrets
+- nginx contains only the opaque session token needed for local cookie checks
 - nginx rate limits the email-code request and code verification endpoints before traffic reaches Node.js
 - TypeScript build is used for production
 - tests run with coverage
@@ -82,7 +82,7 @@ cp .env.example .env
 Required variables:
 
 ```bash
-ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_SESSION_TOKEN=change_me_to_a_random_base64url_or_hex_value_32_chars_min
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 SMTP_HOST=smtp.example.com
 SMTP_PORT=465
@@ -107,6 +107,8 @@ ADMIN_PATHS=/admin,/makaroshki
 ```
 
 `ADMIN_PATHS` is a comma-separated list of protected nginx-style prefixes. It can contain `/admin`, `/makaroshki`, `/cms`, or any other prefixes that nginx should protect. Prefix matching is intentionally raw: `/wp-admin` also covers `/wp-admin.jpg`, because nginx `location ^~ /wp-admin` works the same way. `ADMIN_PATH=/admin` is still supported for older single-path deployments.
+
+`ADMIN_GATE_SESSION_TOKEN` is the value nginx accepts in the successful gate cookie. Generate it with a random base64url or hex value at least 32 characters long. Rotating this value invalidates existing gate sessions.
 
 WordPress example:
 

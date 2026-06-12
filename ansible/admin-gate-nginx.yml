@@ -43,8 +43,9 @@
     - name: Validate required Admin Gate settings
       ansible.builtin.assert:
         that:
-          - admin_gate_jwt_secret is defined
-          - admin_gate_jwt_secret | length >= 32
+          - admin_gate_session_token is defined
+          - admin_gate_session_token is match('^[A-Za-z0-9_-]{32,}$')
+          - admin_gate_cookie_name is match('^[A-Za-z_][A-Za-z0-9_]*$')
           - admin_gate_email_whitelist is defined
           - admin_gate_email_whitelist | length > 0
           - admin_gate_smtp_host is defined

@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import jwt from 'jsonwebtoken';
 import type { AppConfig } from './config';
 import { getMessages } from './i18n';
 import type { Mailer } from './mailer';
@@ -72,37 +71,33 @@ const isRateLimited = (ip: string, config: AppConfig, now: number): boolean => {
 /**
  * Create the successful gate-session cookie value.
  *
- * JWT is used here so nginx can keep asking this small app whether the cookie
- * is valid, while the app does not need a session database. The email is stored
- * in the token for audit/debug usefulness, the subject mirrors it, and the JWT
- * expiry is aligned with the cookie max age so the browser and server agree on
- * when the gate session should stop working.
+ * The value is an opaque static deployment token. That is intentionally boring:
+ * nginx can compare the protected-route cookie locally through `$cookie_*`
+ * without making an `auth_request` subrequest to the Node.js container on every
+ * admin page load. The token should be rotated like any other shared secret.
  */
-const signSession = (email: string, config: AppConfig): string =>
-  jwt.sign({ email }, config.jwtSecret, {
-    subject: email,
-    expiresIn: Math.floor(config.cookieMaxAgeMs / 1000)
-  });
+const createSession = (config: AppConfig): string => config.sessionToken;
 
 /**
  * Validate a candidate session cookie.
  *
- * nginx only needs a binary answer from `/check`: valid session or no valid
- * session. Non-string values are rejected before JWT parsing because cookies
- * can be absent or malformed. JWT errors are intentionally swallowed and mapped
- * to `false`; invalid client input should not produce noisy 500 responses.
+ * This route is kept for compatibility and diagnostics, but the normal nginx
+ * fast path compares the cookie locally and does not call `/check`. The
+ * constant-time comparison is cheap and avoids making token-prefix guesses even
+ * on deployments that still wire `auth_request` to this endpoint manually.
  */
 const hasValidSession = (token: unknown, config: AppConfig): boolean => {
   if (typeof token !== 'string') {
     return false;
   }
 
-  try {
-    jwt.verify(token, config.jwtSecret);
-    return true;
-  } catch {
+  const tokenBuffer = Buffer.from(token);
+  const expectedBuffer = Buffer.from(config.sessionToken);
+  if (tokenBuffer.length !== expectedBuffer.length) {
     return false;
   }
+
+  return crypto.timingSafeEqual(tokenBuffer, expectedBuffer);
 };
 
 /**
@@ -316,7 +311,7 @@ export const createApp = ({
    * The handler checks request shape and rate limits before reading the code
    * store. A code is valid only when it exists, has not expired, and exactly
    * matches the trimmed user input. On success, the one-time code and temporary
-   * email cookie are removed, then a signed HTTP-only session cookie is scoped
+   * email cookie are removed, then an HTTP-only session-token cookie is scoped
    * to the protected route path (or `/` for multiple protected paths).
    */
   app.post(`${config.basePath}/verify-code`, (req, res) => {
@@ -337,7 +332,7 @@ export const createApp = ({
 
     codes.delete(email);
     res.clearCookie('current_email', { path: config.basePath });
-    res.cookie(config.cookieName, signSession(email, config), {
+    res.cookie(config.cookieName, createSession(config), {
       httpOnly: true,
       maxAge: config.cookieMaxAgeMs,
       path: config.adminCookiePath,
@@ -349,12 +344,12 @@ export const createApp = ({
   });
 
   /**
-   * Internal nginx auth_request endpoint.
+   * Compatibility nginx auth_request endpoint.
    *
-   * nginx calls this route for protected requests and only cares about the
-   * status code. `204` means the cookie is valid and nginx may continue to the
-   * protected route handler. `401` means nginx should apply its configured
-   * `error_page` redirect to the gate screen.
+   * Custom nginx configs can call this route through auth_request and only care
+   * about the status code. `204` means the cookie is valid and nginx may
+   * continue to the protected route handler. `401` means that custom config can
+   * apply its configured `error_page` redirect to the gate screen.
    */
   app.get(`${config.basePath}/check`, (req, res) => {
     if (!hasValidSession(req.cookies[config.cookieName], config)) {

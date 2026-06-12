@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 
 const validEnv = {
-  ADMIN_GATE_JWT_SECRET: 'secret',
+  ADMIN_GATE_SESSION_TOKEN: 'test_session_token_with_at_least_32_chars',
   ADMIN_GATE_EMAIL_WHITELIST: ' Owner@Example.com, admin@example.com ',
   SMTP_HOST: 'smtp.example.com',
   SMTP_PORT: '587',
@@ -21,6 +21,7 @@ describe('loadConfig', () => {
       adminPath: '/admin',
       adminPaths: ['/admin'],
       adminCookiePath: '/admin',
+      sessionToken: 'test_session_token_with_at_least_32_chars',
       emailWhitelist: ['owner@example.com', 'admin@example.com'],
       smtp: {
         port: 587,
@@ -78,6 +79,18 @@ describe('loadConfig', () => {
   it('rejects invalid locale values', () => {
     expect(() => loadConfig({ ...validEnv, ADMIN_GATE_LOCALE: 'de' })).toThrow(
       'Environment variable ADMIN_GATE_LOCALE must be en or ru'
+    );
+  });
+
+  it('rejects weak session tokens', () => {
+    expect(() => loadConfig({ ...validEnv, ADMIN_GATE_SESSION_TOKEN: 'short' })).toThrow(
+      'Environment variable ADMIN_GATE_SESSION_TOKEN must be at least 32 chars'
+    );
+  });
+
+  it('rejects cookie names nginx cannot read through $cookie_* variables', () => {
+    expect(() => loadConfig({ ...validEnv, ADMIN_GATE_COOKIE_NAME: 'admin-gate-session' })).toThrow(
+      'Environment variable ADMIN_GATE_COOKIE_NAME must contain only letters, digits, and underscores'
     );
   });
 

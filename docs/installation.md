@@ -14,7 +14,7 @@ Both options run Admin Gate as a Docker container on `127.0.0.1:3003` and connec
 Admin Gate needs these values:
 
 ```bash
-ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_SESSION_TOKEN=change_me_to_a_random_base64url_or_hex_value_32_chars_min
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 SMTP_HOST=smtp.example.com
 SMTP_PORT=465
@@ -97,7 +97,7 @@ Alternative one-off command:
 
 ```bash
 ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml \
-  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
+  -e admin_gate_session_token='change_me_to_a_random_base64url_or_hex_value_32_chars_min' \
   -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
   -e admin_gate_smtp_host='smtp.example.com' \
   -e admin_gate_smtp_port='465' \
@@ -123,6 +123,7 @@ admin_gate_protected_paths:
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
+admin_gate_session_token: change_me_to_a_random_base64url_or_hex_value_32_chars_min
 admin_gate_render_protected_locations: true
 admin_backend_upstream: http://127.0.0.1:8080
 admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
@@ -145,6 +146,14 @@ admin_gate_protected_paths:
 
 The email-code request endpoint and code verification endpoint are rate-limited at nginx before traffic reaches Node.js. `admin_gate_email_limit_rate` protects `/admin-gate/request-code`; `admin_gate_verify_limit_rate` protects `/admin-gate/verify-code`.
 
+Generate `admin_gate_session_token` once per deployment:
+
+```bash
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+```
+
+The token is rendered into the nginx `http` context as a `map` from the configured cookie value to `$admin_gate_has_session`. That makes protected requests cheap: nginx checks the cookie locally and does not call the Docker container after login succeeds.
+
 `admin_gate_include_path` installs the public gate locations, the internal `/_admin_gate_auth` endpoint, and a turnkey protected `location` block for each `admin_gate_protected_paths` entry.
 
 Set `admin_gate_render_protected_locations: false` when you already have nginx `location` blocks for protected routes. In that mode, the playbook still installs the gate UI locations and `/_admin_gate_auth`, but it does not generate competing protected `location` blocks.
@@ -152,8 +161,9 @@ Set `admin_gate_render_protected_locations: false` when you already have nginx `
 `admin_gate_auth_snippet_path` installs a tiny auth-only snippet:
 
 ```nginx
-auth_request /_admin_gate_auth;
-error_page 401 =302 /admin-gate?return_to=$request_uri;
+if ($admin_gate_has_session = 0) {
+    return 302 /admin-gate?return_to=$request_uri;
+}
 ```
 
 Use this snippet inside an existing nginx `location` when you want nginx to check the gate cookie and then continue the normal route handler:
@@ -166,7 +176,7 @@ location ^~ /wp-admin {
 }
 ```
 
-This is the core integration model: Admin Gate answers "is the cookie valid?", and nginx decides what happens next. For this mode, set `admin_gate_render_protected_locations: false` in Ansible.
+This is the core integration model: Admin Gate issues the cookie after email-code verification, nginx checks that cookie locally, and nginx decides what happens next. For this mode, set `admin_gate_render_protected_locations: false` in Ansible.
 
 `admin_backend_upstream` is only for the turnkey protected `location` blocks rendered into `admin_gate_include_path`. It is useful when a simple HTTP upstream should serve the protected route after the gate cookie is valid. If you include `admin_gate_auth.conf` inside your existing locations, keep your existing `proxy_pass`, `fastcgi_pass`, `try_files`, or other handler there instead.
 
@@ -215,7 +225,7 @@ PORT=3003
 ADMIN_GATE_LOCALE=en
 ADMIN_GATE_BASE_PATH=/admin-gate
 ADMIN_PATHS=/admin,/makaroshki
-ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_SESSION_TOKEN=change_me_to_a_random_base64url_or_hex_value_32_chars_min
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 ADMIN_GATE_COOKIE_NAME=admin_gate_session
 ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
@@ -273,6 +283,8 @@ sudo cp nginx/admin-gate-auth-snippet.conf /etc/nginx/includes/admin_gate_auth.c
 ```
 
 `admin-gate-limits.conf` must be loaded in the nginx `http` context because `limit_req_zone` is not valid inside a `server` block. Most distro nginx configs already include `/etc/nginx/conf.d/*.conf` from `http`. If yours does not, add that include there manually.
+
+For manual installation, edit `/etc/nginx/conf.d/admin_gate_limits.conf` and replace `change_me_to_a_random_base64url_or_hex_value_32_chars_min` with the exact same `ADMIN_GATE_SESSION_TOKEN` value from `/opt/admin-gate/.env`. Nginx uses that value for local cookie checks. If you change `ADMIN_GATE_COOKIE_NAME`, also change `$cookie_admin_gate_session` in that map to the matching nginx cookie variable.
 
 If you already have nginx locations for the protected routes, include the auth-only snippet inside those existing locations:
 

@@ -1,2 +1,7 @@
 limit_req_zone $binary_remote_addr zone=admin_gate_email_code:{{ admin_gate_email_limit_zone_size }} rate={{ admin_gate_email_limit_rate }};
 limit_req_zone $binary_remote_addr zone=admin_gate_verify_code:{{ admin_gate_verify_limit_zone_size }} rate={{ admin_gate_verify_limit_rate }};
+
+map $cookie_{{ admin_gate_cookie_name }} $admin_gate_has_session {
+    default 0;
+    "{{ admin_gate_session_token }}" 1;
+}

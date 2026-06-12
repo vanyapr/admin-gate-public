@@ -13,23 +13,21 @@ The system has four moving parts:
 - SMTP delivers one-time codes.
 - The original protected route receives traffic only after nginx accepts the Admin Gate session cookie.
 
-The application intentionally does not know how the protected site or backend authenticates its own users. Admin Gate only answers one question for nginx: "Does this request have a valid gate session cookie?"
+The application intentionally does not know how the protected site or backend authenticates its own users. Admin Gate handles only the email-code flow and session-cookie issuance; nginx performs the hot-path cookie check locally.
 
 ## Request Flow
 
 The normal flow is:
 
 1. A user requests a protected route such as `/admin`, `/cms`, or `/makaroshki`.
-2. nginx runs `auth_request /_admin_gate_auth`.
-3. nginx calls `GET /admin-gate/check` on the Admin Gate container.
-4. If the session cookie is missing or invalid, Admin Gate returns `401`.
-5. nginx redirects the browser to `/admin-gate?return_to=$request_uri`.
-6. The user enters an allowed email address.
-7. Admin Gate sends a one-time code to that email address.
-8. The user enters the code.
-9. Admin Gate writes an HTTP-only JWT cookie scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
-10. The redirect page sends the browser back to the originally requested protected URL.
-11. nginx starts allowing that protected route request to continue through the configured route handler.
+2. nginx checks the configured session cookie through `$cookie_admin_gate_session` and `$admin_gate_has_session`.
+3. If the cookie is missing or does not match the configured session token, nginx redirects the browser to `/admin-gate?return_to=$request_uri`.
+4. The user enters an allowed email address.
+5. Admin Gate sends a one-time code to that email address.
+6. The user enters the code.
+7. Admin Gate writes an HTTP-only cookie containing the opaque session token. The cookie is scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
+8. The redirect page sends the browser back to the originally requested protected URL.
+9. nginx starts allowing that protected route request to continue through the configured route handler.
 
 This keeps the protected site unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
 
@@ -76,7 +74,7 @@ Fields:
 - `adminPath`: first protected route prefix and fallback post-login redirect target, default `/admin`.
 - `adminPaths`: all protected route prefixes parsed from `ADMIN_PATHS` or legacy `ADMIN_PATH`.
 - `adminCookiePath`: cookie path. It is the single protected path for one-prefix deployments and `/` when multiple prefixes are configured.
-- `jwtSecret`: signing key for gate session cookies.
+- `sessionToken`: opaque value nginx accepts in the successful gate cookie.
 - `emailWhitelist`: list of allowed email addresses.
 - `cookieName`: name of the gate session cookie.
 - `cookieMaxAgeMs`: lifetime of the successful gate session cookie.
@@ -180,7 +178,7 @@ This is necessary because browsers do not support one cookie with several indepe
 Tradeoff:
 
 - With several protected paths, the gate cookie is sent to more routes on the same host.
-- The cookie is still HTTP-only and signed, and nginx still decides which routes are protected.
+- The cookie is still HTTP-only, and nginx still decides which routes are protected.
 
 ### `localeFromEnv(env)`
 
@@ -431,24 +429,19 @@ Why it is simple:
 
 - The gate needs a cheap abuse brake, not a full traffic-management platform.
 
-### `signSession(email, config)`
+### `createSession(config)`
 
-Creates a JWT session token after a successful code check.
+Returns the opaque session token after a successful code check.
 
-Payload:
+What it does:
 
-- `{ email }`
+- Returns `config.sessionToken`.
 
-JWT options:
+Why this is static:
 
-- `subject: email`
-- `expiresIn` based on `cookieMaxAgeMs`
-
-Why JWT:
-
-- nginx only passes the cookie to Admin Gate for validation.
-- Admin Gate can verify the token without storing session state.
-- This avoids a session database.
+- nginx can compare `$cookie_admin_gate_session` locally through a `map`.
+- Protected requests do not make a subrequest to the Node.js container.
+- Rotating `ADMIN_GATE_SESSION_TOKEN` immediately invalidates existing gate cookies.
 
 Why the cookie is still HTTP-only:
 
@@ -461,13 +454,13 @@ Validates a session cookie.
 What it does:
 
 - Rejects non-string values.
-- Calls `jwt.verify(...)` with the configured secret.
-- Returns `true` only when verification succeeds.
-- Catches JWT errors and returns `false`.
+- Compares the candidate cookie value with `config.sessionToken`.
+- Uses constant-time comparison after checking length.
 
 Why:
 
-- `/check` must be fast and binary: valid session or no valid session.
+- `/check` is kept for compatibility and diagnostics.
+- The normal nginx fast path checks the cookie locally and does not call this route.
 - nginx only needs a `204` or `401` answer.
 
 ### `firstQueryValue(value)`
@@ -679,7 +672,7 @@ Runtime flow:
 4. Rejects when the submitted code does not match.
 5. Deletes the used code.
 6. Clears `current_email`.
-7. Signs a JWT session.
+7. Creates the opaque session token.
 8. Sets the session cookie.
 9. Redirects to `{basePath}/redirect`.
 
@@ -691,7 +684,7 @@ Why the session cookie path is `config.adminCookiePath`:
 
 - With one protected route, the browser sends it only to that prefix.
 - With several protected routes, the browser needs a shared path, so the app uses `/`.
-- It is still HTTP-only and signed.
+- It is still HTTP-only.
 
 Why `sameSite: 'lax'`:
 
@@ -705,7 +698,7 @@ Why `secure: req.secure`:
 
 ### `GET {basePath}/check`
 
-The nginx `auth_request` endpoint.
+Compatibility endpoint for nginx `auth_request` style deployments.
 
 What happens:
 
@@ -717,12 +710,13 @@ What happens:
 
 Why `204`:
 
-- nginx only needs a success status.
+- Custom `auth_request` deployments only need a success status.
 - There is no response body to render.
 
 Why `401`:
 
-- nginx maps it to a redirect through `error_page 401 =302 {basePath}?return_to=$request_uri`.
+- Custom `auth_request` deployments can map it to a redirect through `error_page 401 =302 {basePath}?return_to=$request_uri`.
+- The default nginx snippets do not call this endpoint on every protected request; they use `$admin_gate_has_session` instead.
 
 ### `GET {basePath}/redirect`
 
@@ -850,6 +844,11 @@ Static config:
 ```nginx
 limit_req_zone $binary_remote_addr zone=admin_gate_email_code:10m rate=2r/m;
 limit_req_zone $binary_remote_addr zone=admin_gate_verify_code:10m rate=10r/m;
+
+map $cookie_admin_gate_session $admin_gate_has_session {
+    default 0;
+    "change_me_to_a_random_base64url_or_hex_value_32_chars_min" 1;
+}
 ```
 
 Purpose:
@@ -857,6 +856,7 @@ Purpose:
 - Defines shared nginx memory zones for cheap per-IP throttling.
 - Protects the email-code request endpoint from mail spam.
 - Protects the code verification endpoint from brute-force noise.
+- Defines the local cookie-token check used on every protected request.
 
 Why this is a separate file:
 
@@ -910,7 +910,7 @@ Purpose:
 
 - Sends public gate UI requests to the Admin Gate container.
 
-### Internal auth location
+### Compatibility auth location
 
 ```nginx
 location = /_admin_gate_auth {
@@ -921,23 +921,25 @@ location = /_admin_gate_auth {
 
 Purpose:
 
-- nginx calls this internally through `auth_request`.
+- Custom deployments can call this internally through `auth_request`.
 - It is not directly available to public clients because of `internal`.
+- Default snippets use `$admin_gate_has_session` instead, so protected requests do not hit the app container.
 
 ### Auth-only snippet
 
 ```nginx
-auth_request /_admin_gate_auth;
-error_page 401 =302 /admin-gate?return_to=$request_uri;
+if ($admin_gate_has_session = 0) {
+    return 302 /admin-gate?return_to=$request_uri;
+}
 ```
 
 Purpose:
 
 - Adds the gate cookie check to an existing nginx `location`.
-- Lets nginx continue the normal handler when Admin Gate returns `204`.
-- Redirects unauthenticated users to the gate when Admin Gate returns `401`.
+- Lets nginx continue the normal handler when `$admin_gate_has_session` is `1`.
+- Redirects unauthenticated users to the gate when `$admin_gate_has_session` is `0`.
 
-This is the core integration model. Admin Gate does not need to proxy the protected application; it only tells nginx whether the request has a valid gate session cookie.
+This is the core integration model. Admin Gate does not need to proxy the protected application, and nginx does not need to call Admin Gate on every protected request.
 
 Example with an existing route:
 
@@ -955,8 +957,10 @@ The `include` checks the cookie. The rest of the location stays responsible for 
 
 ```nginx
 location ^~ /admin {
-    auth_request /_admin_gate_auth;
-    error_page 401 =302 /admin-gate?return_to=$request_uri;
+    if ($admin_gate_has_session = 0) {
+        return 302 /admin-gate?return_to=$request_uri;
+    }
+
     proxy_pass http://admin_backend;
 }
 ```
@@ -969,11 +973,12 @@ Purpose:
 
 This turnkey form is useful for a simple reverse-proxy deployment. For existing nginx locations, prefer the auth-only snippet so the current `proxy_pass`, `fastcgi_pass`, `try_files`, or other handler remains in place.
 
-Why nginx `auth_request`:
+Why nginx-local cookie checks:
 
 - The protected app does not need code changes.
 - nginx already owns request routing.
-- The gate remains a small HTTP decision service.
+- The gate remains a small email-code service.
+- Protected requests are almost free after login: string comparison in nginx, no Docker container roundtrip.
 
 The Ansible template can render several protected `location` blocks from `admin_gate_protected_paths`.
 

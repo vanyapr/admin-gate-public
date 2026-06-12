@@ -249,6 +249,7 @@ describe('admin gate app', () => {
       ? verify.headers['set-cookie']
       : [verify.headers['set-cookie']];
     expect(cookies.join(';')).toContain(`${config.cookieName}=`);
+    expect(cookies.join(';')).toContain(`${config.cookieName}=${config.sessionToken}`);
 
     const check = await request(app).get('/admin-gate/check').set('Cookie', verify.headers['set-cookie']);
     expect(check.status).toBe(204);
@@ -374,9 +375,13 @@ describe('admin gate app', () => {
 
     const missing = await request(app).get('/admin-gate/check');
     const invalid = await request(app).get('/admin-gate/check').set('Cookie', 'admin_gate_session=bad');
+    const valid = await request(app)
+      .get('/admin-gate/check')
+      .set('Cookie', `admin_gate_session=${testConfig().sessionToken}`);
 
     expect(missing.status).toBe(401);
     expect(invalid.status).toBe(401);
+    expect(valid.status).toBe(204);
   });
 
   it('renders redirect page and returns 404 for unknown routes', async () => {
