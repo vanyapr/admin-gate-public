@@ -108,6 +108,8 @@ server {
 
 The include protects `/admin` and proxies `/admin-gate` to this service.
 
+You can attach the include to one specific domain, as shown above, or to a wider/default `server` block when the same admin protection should apply across the whole nginx virtual host.
+
 ## Ansible
 
 Minimal nginx installation:
