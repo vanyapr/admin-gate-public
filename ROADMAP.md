@@ -19,6 +19,7 @@
 - Nginx rate limits for email-code request and code verification endpoints.
 - Return to the originally requested protected URL after successful email-code verification.
 - Documentation for allowed-email management and cheap-first email checks before SMTP work.
+- WordPress `/wp-admin` and `/wp-login.php` protection examples.
 
 ## Next
 

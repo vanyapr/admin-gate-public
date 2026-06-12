@@ -939,6 +939,19 @@ Why nginx `auth_request`:
 
 The Ansible template can render several protected `location` blocks from `admin_gate_protected_paths`.
 
+WordPress example:
+
+- protect `/wp-admin` for the dashboard area
+- protect `/wp-login.php` for the direct login endpoint
+
+Use both prefixes together:
+
+```bash
+ADMIN_PATHS=/wp-admin,/wp-login.php
+```
+
+Operational note: some public WordPress themes or plugins use `/wp-admin/admin-ajax.php`. If the public site needs it, add an explicit nginx exception for that endpoint before the protected include.
+
 ## Docker
 
 The `Dockerfile` uses a multi-stage build.

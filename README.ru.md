@@ -108,6 +108,14 @@ ADMIN_PATHS=/admin,/makaroshki
 
 `ADMIN_PATHS` — список защищаемых route prefixes через запятую. Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие paths, которые должен защищать nginx. `ADMIN_PATH=/admin` все еще поддерживается для старых single-path деплоев.
 
+Пример для WordPress:
+
+```bash
+ADMIN_PATHS=/wp-admin,/wp-login.php
+```
+
+Защищайте оба path. `/wp-admin` закрывает dashboard, а `/wp-login.php` закрывает прямой login endpoint.
+
 ## Разрешенные Email
 
 `ADMIN_GATE_EMAIL_WHITELIST` — полный список email-адресов, которым разрешено запрашивать одноразовый код:

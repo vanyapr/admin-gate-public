@@ -32,6 +32,16 @@ ADMIN_PATHS=/admin,/makaroshki
 
 Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие route prefixes, которые должен защищать nginx. Для старых single-path деплоев `ADMIN_PATH=/admin` все еще поддерживается.
 
+Для WordPress обычно нужно закрывать оба admin path:
+
+```bash
+ADMIN_PATHS=/wp-admin,/wp-login.php
+```
+
+`/wp-admin` защищает dashboard. `/wp-login.php` защищает прямой login endpoint, в который боты обычно стучатся первым.
+
+Если публичный frontend WordPress зависит от `/wp-admin/admin-ajax.php`, добавьте явное nginx-исключение для этого endpoint перед protected include Admin Gate или осознанно направьте этот endpoint в обычный WordPress handler.
+
 ## Вариант 1: Ansible
 
 Ansible копирует текущий checkout на сервер, пишет env-файл, собирает Docker image, запускает контейнер, устанавливает nginx include-файлы, проверяет nginx и reload’ит nginx.
@@ -76,6 +86,14 @@ admin_gate_email_limit_burst: 3
 admin_gate_verify_limit_rate: 10r/m
 admin_gate_verify_limit_burst: 5
 admin_gate_install_docker: true
+```
+
+Пример Ansible для WordPress:
+
+```yaml
+admin_gate_protected_paths:
+  - /wp-admin
+  - /wp-login.php
 ```
 
 Запрос email-кода и проверка кода ограничены по частоте на стороне nginx до попадания трафика в Node.js. `admin_gate_email_limit_rate` защищает `/admin-gate/request-code`; `admin_gate_verify_limit_rate` защищает `/admin-gate/verify-code`.
