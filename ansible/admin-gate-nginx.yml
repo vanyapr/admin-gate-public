@@ -1,0 +1,35 @@
+---
+- name: Install Admin Gate nginx include
+  hosts: all
+  become: true
+  vars:
+    admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+    admin_gate_upstream: http://127.0.0.1:3003
+    admin_backend_upstream: http://127.0.0.1:8080
+  tasks:
+    - name: Ensure nginx include directory exists
+      ansible.builtin.file:
+        path: "{{ admin_gate_include_path | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install Admin Gate nginx include
+      ansible.builtin.template:
+        src: admin_gate.conf.j2
+        dest: "{{ admin_gate_include_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload nginx
+
+    - name: Validate nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

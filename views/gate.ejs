@@ -1,0 +1,13 @@
+<h2>🛡 Подтвердите права доступа</h2>
+<form method="POST" action="<%= basePath %>/request-code" onsubmit="handleSubmit(this)">
+    <input type="email" name="email" required placeholder="email@example.com" />
+    <button type="submit">Получить код</button>
+</form>
+
+<script>
+    function handleSubmit(form) {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        button.textContent = 'Отправляется...';
+    }
+</script>

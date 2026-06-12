@@ -1,0 +1,119 @@
+# Admin Gate
+
+Minimal email-code gate for admin panels behind nginx.
+
+The app sends a one-time code to an allowed email address. After a successful check it writes an HTTP-only JWT cookie. Nginx protects `/admin` with `auth_request` and asks Admin Gate whether the cookie is still valid.
+
+## Status
+
+This repository is prepared to be public:
+
+- secrets are read from environment variables
+- nginx does not contain shared secrets
+- TypeScript build is used for production
+- tests run with coverage
+- Docker and Ansible deployment paths are included
+
+Before making an old private repository public, rotate every secret that was ever committed and clean or recreate git history. Removing secrets from the latest commit is not enough.
+
+## Configuration
+
+Copy `.env.example` and fill real values:
+
+```bash
+cp .env.example .env
+```
+
+Required variables:
+
+```bash
+ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=mailer@example.com
+SMTP_PASS=change-me
+SMTP_FROM="Admin Gate <mailer@example.com>"
+```
+
+Optional variables:
+
+```bash
+PORT=3003
+ADMIN_GATE_BASE_PATH=/admin-gate
+ADMIN_GATE_COOKIE_NAME=admin_gate_session
+ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
+ADMIN_GATE_CODE_TTL_SECONDS=300
+ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
+ADMIN_GATE_ATTEMPT_LIMIT=10
+ADMIN_PATH=/admin
+```
+
+## Local Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3003/admin-gate`.
+
+## Production Build
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+## Nginx
+
+Install the include from `nginx/admin-gate.conf` and add it inside the target `server` block:
+
+```nginx
+upstream admin_gate {
+    server 127.0.0.1:3003;
+}
+
+upstream admin_backend {
+    server 127.0.0.1:8080;
+}
+
+server {
+    server_name example.com;
+
+    include /etc/nginx/includes/admin_gate.conf;
+}
+```
+
+The include protects `/admin` and proxies `/admin-gate` to this service.
+
+## Ansible
+
+Minimal nginx installation:
+
+```bash
+ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
+  -e admin_gate_server_name=example.com \
+  -e admin_gate_upstream=http://127.0.0.1:3003 \
+  -e admin_backend_upstream=http://127.0.0.1:8080
+```
+
+The playbook installs only the nginx include and reloads nginx after validation.
+
+## Docker
+
+Build and run:
+
+```bash
+docker build -t admin-gate .
+docker run --rm -p 3003:3003 --env-file .env admin-gate
+```
+
+## Checks
+
+```bash
+npm run typecheck
+npm test
+```
