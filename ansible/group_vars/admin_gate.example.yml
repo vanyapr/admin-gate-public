@@ -1,0 +1,45 @@
+---
+# Copy this file to ansible/group_vars/admin_gate.yml and fill real values.
+# The real file is ignored by git so secrets do not get committed.
+
+# Required secrets/settings.
+admin_gate_jwt_secret: "change-me-to-a-long-random-string-at-least-32-chars"
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+
+# Any SMTP transport works: hosted mailbox, transactional provider, Gmail, etc.
+# For Gmail use smtp.gmail.com with an app password, not the account password.
+admin_gate_smtp_host: smtp.gmail.com
+admin_gate_smtp_port: 465
+admin_gate_smtp_secure: true
+admin_gate_smtp_user: your-address@gmail.com
+admin_gate_smtp_pass: your-16-digit-app-password
+admin_gate_smtp_from: "Access <your-address@gmail.com>"
+
+# Protected route prefixes.
+# WordPress example:
+# admin_gate_protected_paths:
+#   - /wp-admin
+#   - /wp-login.php
+admin_gate_protected_paths:
+  - /admin
+
+# Where nginx should send protected requests after the gate cookie is valid.
+# Set this to the same internal upstream/handler that normally serves the route.
+admin_backend_upstream: http://127.0.0.1:8080
+
+# Optional runtime/deploy settings.
+admin_gate_locale: en
+admin_gate_deploy_dir: /opt/admin-gate
+admin_gate_container_name: admin-gate
+admin_gate_image_name: admin-gate:local
+admin_gate_host: 127.0.0.1
+admin_gate_port: 3003
+admin_gate_base_path: /admin-gate
+
+# Optional nginx rate-limit tuning.
+admin_gate_email_limit_rate: 2r/m
+admin_gate_email_limit_burst: 3
+admin_gate_verify_limit_rate: 10r/m
+admin_gate_verify_limit_burst: 5

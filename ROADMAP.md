@@ -22,6 +22,7 @@
 - WordPress `/wp-admin` and `/wp-login.php` protection examples.
 - Documentation for using ready SMTP transports such as Gmail.
 - Detailed source comments for runtime flow, tradeoffs, and expected behavior in `src`.
+- Example Ansible inventory and group variables files for file-based deploy configuration.
 
 ## Next
 

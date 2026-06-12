@@ -61,12 +61,42 @@ ADMIN_PATHS=/wp-admin,/wp-login.php
 
 Ansible копирует текущий checkout на сервер, пишет env-файл, собирает Docker image, запускает контейнер, устанавливает nginx include-файлы, проверяет nginx и reload’ит nginx.
 
-Для настоящих секретов используйте inventory variables или Ansible Vault. Не кладите реальные секреты прямо в shell history.
-
-Пример команды:
+Рекомендуемый вариант: скопировать example inventory и файл переменных, затем руками заполнить локальные копии:
 
 ```bash
-ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
+cp ansible/inventory.example.ini ansible/inventory.ini
+mkdir -p ansible/group_vars
+cp ansible/group_vars/admin_gate.example.yml ansible/group_vars/admin_gate.yml
+```
+
+Отредактируйте:
+
+- `ansible/inventory.ini`: hostname/IP сервера и SSH user
+- `ansible/group_vars/admin_gate.yml`: настройки Admin Gate, разрешенные email, SMTP credentials, protected paths и upstream
+
+`ansible/inventory.ini` и `ansible/group_vars/admin_gate.yml` игнорируются git. Получается простой workflow: заполнил файл, запустил деплой, не светишь секреты в shell history.
+
+Запуск playbook:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml
+```
+
+Для публичного репозитория не коммитьте реальные `group_vars` файлы. Если нужно хранить deploy settings в git, зашифруйте настоящий файл переменных:
+
+```bash
+ansible-vault encrypt ansible/group_vars/admin_gate.yml
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml --ask-vault-pass
+```
+
+Так как реальный файл по умолчанию игнорируется, для осознанного добавления зашифрованного файла нужен явный `git add -f ansible/group_vars/admin_gate.yml`. Делайте это только после шифрования.
+
+Одноразовые `--extra-vars` все еще работают, но они менее удобны и могут попасть в shell history.
+
+Альтернативный одноразовый запуск:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
   -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
   -e admin_gate_smtp_host='smtp.example.com' \

@@ -61,12 +61,42 @@ If the public WordPress frontend depends on `/wp-admin/admin-ajax.php`, add an e
 
 Ansible copies the current checkout to the server, writes an env file, builds the Docker image, runs the container, installs the nginx include files, validates nginx, and reloads nginx.
 
-Use inventory variables or Ansible Vault for real secrets. Avoid putting real secrets directly into shell history.
-
-Example command:
+The recommended setup is to copy the example inventory and variables file, then edit the copied files locally:
 
 ```bash
-ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
+cp ansible/inventory.example.ini ansible/inventory.ini
+mkdir -p ansible/group_vars
+cp ansible/group_vars/admin_gate.example.yml ansible/group_vars/admin_gate.yml
+```
+
+Edit:
+
+- `ansible/inventory.ini`: server hostname/IP and SSH user
+- `ansible/group_vars/admin_gate.yml`: Admin Gate settings, allowed emails, SMTP credentials, protected paths, and upstream
+
+`ansible/inventory.ini` and `ansible/group_vars/admin_gate.yml` are ignored by git. This gives a simple "fill the file and deploy" workflow without putting secrets into shell history.
+
+Run the playbook:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml
+```
+
+For a public repository, do not commit real `group_vars` files. If you need to store deploy settings in git, encrypt the real variables file:
+
+```bash
+ansible-vault encrypt ansible/group_vars/admin_gate.yml
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml --ask-vault-pass
+```
+
+Because the real file is ignored by default, intentionally tracking an encrypted file requires an explicit `git add -f ansible/group_vars/admin_gate.yml`. Do this only after encryption.
+
+One-off extra vars still work, but they are less convenient and can leak into shell history.
+
+Alternative one-off command:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
   -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
   -e admin_gate_smtp_host='smtp.example.com' \

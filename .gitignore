@@ -31,6 +31,12 @@ yarn-error.log*
 .env*.local
 !.env.example
 
+# local Ansible deploy settings
+/ansible/inventory.ini
+/ansible/group_vars/*.yml
+!/ansible/group_vars/*.example.yml
+!/ansible/group_vars/.gitkeep
+
 # vercel
 .vercel
 
