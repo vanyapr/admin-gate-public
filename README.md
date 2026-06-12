@@ -8,6 +8,8 @@ Many small and medium projects leave `/admin`, CMS login pages, or internal pane
 
 Admin Gate adds a small authentication layer in front of the public admin path, without changing the protected application itself.
 
+It is meant to cover the same practical need as a Cloudflare-style DMZ or access layer for web applications: keep sensitive admin URLs away from anonymous public traffic. The difference is that Admin Gate is self-hosted and nginx-native, so it fits projects where Cloudflare is not acceptable because of infrastructure policy, compliance, cost, traffic routing, or simple preference.
+
 ## How It Works
 
 Admin Gate provides two-factor authentication through email:
