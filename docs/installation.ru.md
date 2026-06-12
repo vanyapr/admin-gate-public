@@ -7,7 +7,7 @@ Admin Gate можно установить двумя практичными с�
 - через Ansible: основной вариант для повторяемого server deploy
 - вручную: удобно для первой проверки, маленьких серверов или нестандартного деплоя
 
-Оба варианта запускают Admin Gate как Docker container на `127.0.0.1:3003` и подключают nginx через include-файл.
+Оба варианта запускают Admin Gate как Docker container на `127.0.0.1:3003` и подключают nginx через include-файлы.
 
 ## Обязательные Настройки
 
@@ -34,7 +34,7 @@ ADMIN_PATHS=/admin,/makaroshki
 
 ## Вариант 1: Ansible
 
-Ansible копирует текущий checkout на сервер, пишет env-файл, собирает Docker image, запускает контейнер, устанавливает nginx include, проверяет nginx и reload’ит nginx.
+Ansible копирует текущий checkout на сервер, пишет env-файл, собирает Docker image, запускает контейнер, устанавливает nginx include-файлы, проверяет nginx и reload’ит nginx.
 
 Для настоящих секретов используйте inventory variables или Ansible Vault. Не кладите реальные секреты прямо в shell history.
 
@@ -71,8 +71,15 @@ admin_gate_email_whitelist:
   - admin@example.com
 admin_backend_upstream: http://127.0.0.1:8080
 admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+admin_gate_limits_include_path: /etc/nginx/conf.d/admin_gate_limits.conf
+admin_gate_email_limit_rate: 2r/m
+admin_gate_email_limit_burst: 3
+admin_gate_verify_limit_rate: 10r/m
+admin_gate_verify_limit_burst: 5
 admin_gate_install_docker: true
 ```
+
+Запрос email-кода и проверка кода ограничены по частоте на стороне nginx до попадания трафика в Node.js. `admin_gate_email_limit_rate` защищает `/admin-gate/request-code`; `admin_gate_verify_limit_rate` защищает `/admin-gate/verify-code`.
 
 После завершения playbook проверьте:
 
@@ -135,12 +142,15 @@ docker run -d \
   admin-gate:local
 ```
 
-Установите nginx include:
+Установите nginx includes:
 
 ```bash
 sudo mkdir -p /etc/nginx/includes
+sudo cp nginx/admin-gate-limits.conf /etc/nginx/conf.d/admin_gate_limits.conf
 sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
 ```
+
+`admin-gate-limits.conf` должен загружаться в nginx `http` context, потому что `limit_req_zone` нельзя объявлять внутри `server` block. В большинстве distro-конфигов nginx `/etc/nginx/conf.d/*.conf` уже подключен из `http`. Если у вас не так, добавьте include туда вручную.
 
 Если вручную нужно защитить несколько routes, продублируйте protected-блок `location ^~ /admin` в `/etc/nginx/includes/admin_gate.conf` и замените каждую копию на нужный route prefix.
 

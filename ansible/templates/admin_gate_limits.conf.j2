@@ -1,0 +1,2 @@
+limit_req_zone $binary_remote_addr zone=admin_gate_email_code:{{ admin_gate_email_limit_zone_size }} rate={{ admin_gate_email_limit_rate }};
+limit_req_zone $binary_remote_addr zone=admin_gate_verify_code:{{ admin_gate_verify_limit_zone_size }} rate={{ admin_gate_verify_limit_rate }};

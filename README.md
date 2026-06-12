@@ -54,6 +54,7 @@ This repository is prepared to be public:
 
 - secrets are read from environment variables
 - nginx does not contain shared secrets
+- nginx rate limits the email-code request and code verification endpoints before traffic reaches Node.js
 - TypeScript build is used for production
 - tests run with coverage
 - Docker and Ansible deployment paths are included

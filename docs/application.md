@@ -764,6 +764,61 @@ The Ansible-rendered include is `ansible/templates/admin_gate.conf.j2`.
 
 Important locations:
 
+### Rate-limit zones
+
+Static config:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=admin_gate_email_code:10m rate=2r/m;
+limit_req_zone $binary_remote_addr zone=admin_gate_verify_code:10m rate=10r/m;
+```
+
+Purpose:
+
+- Defines shared nginx memory zones for cheap per-IP throttling.
+- Protects the email-code request endpoint from mail spam.
+- Protects the code verification endpoint from brute-force noise.
+
+Why this is a separate file:
+
+- `limit_req_zone` is valid only in nginx `http` context.
+- The main `admin-gate.conf` file is included inside the protected site's `server` block.
+- Keeping zones in `nginx/admin-gate-limits.conf` avoids invalid nginx config and makes manual installation explicit.
+
+### Email-code request location
+
+```nginx
+location = /admin-gate/request-code {
+    limit_req zone=admin_gate_email_code burst=3 nodelay;
+    limit_req_status 429;
+    proxy_pass http://admin_gate/admin-gate/request-code;
+}
+```
+
+Purpose:
+
+- Applies a stricter nginx limit to requests that trigger email delivery.
+- Uses an exact match so only this endpoint gets the mail-sending limit.
+
+### Code verification location
+
+```nginx
+location = /admin-gate/verify-code {
+    limit_req zone=admin_gate_verify_code burst=5 nodelay;
+    limit_req_status 429;
+    proxy_pass http://admin_gate/admin-gate/verify-code;
+}
+```
+
+Purpose:
+
+- Applies nginx throttling to code verification attempts.
+- Keeps brute-force traffic away from application logic when possible.
+
+Both limited locations explicitly return `429` instead of nginx's default `503`, so rate-limit events do not look like backend outages.
+
+The Express app also has an in-memory attempt limiter. nginx limiting is still required because it is cheaper, sits closer to the public edge, and protects the mailer path before Node.js does meaningful work.
+
 ### Gate UI location
 
 ```nginx

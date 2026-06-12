@@ -16,6 +16,7 @@
 - Separate English and Russian installation guides for Ansible and manual deployment.
 - Detailed English application documentation for modules, functions, routes, and tradeoffs.
 - Multiple protected route prefixes through `ADMIN_PATHS` and `admin_gate_protected_paths`.
+- Nginx rate limits for email-code request and code verification endpoints.
 
 ## Next
 

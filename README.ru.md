@@ -54,6 +54,7 @@ Admin Gate — это не:
 
 - секреты читаются из environment variables
 - nginx не хранит shared secrets
+- nginx ограничивает частоту запросов email-кода и проверки кода до попадания трафика в Node.js
 - production build работает через TypeScript
 - тесты запускаются с coverage gate
 - есть варианты доставки через Docker и Ansible

@@ -17,6 +17,13 @@
     admin_gate_code_ttl_seconds: 300
     admin_gate_attempt_window_seconds: 600
     admin_gate_attempt_limit: 10
+    admin_gate_limits_include_path: /etc/nginx/conf.d/admin_gate_limits.conf
+    admin_gate_email_limit_zone_size: 10m
+    admin_gate_email_limit_rate: 2r/m
+    admin_gate_email_limit_burst: 3
+    admin_gate_verify_limit_zone_size: 10m
+    admin_gate_verify_limit_rate: 10r/m
+    admin_gate_verify_limit_burst: 5
     admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
     admin_gate_upstream: "http://{{ admin_gate_host }}:{{ admin_gate_port }}"
     admin_backend_upstream: http://127.0.0.1:8080
@@ -122,6 +129,23 @@
         owner: root
         group: root
         mode: "0755"
+
+    - name: Ensure nginx rate limit include directory exists
+      ansible.builtin.file:
+        path: "{{ admin_gate_limits_include_path | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install Admin Gate nginx rate limit zones
+      ansible.builtin.template:
+        src: admin_gate_limits.conf.j2
+        dest: "{{ admin_gate_limits_include_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload nginx
 
     - name: Install Admin Gate nginx include
       ansible.builtin.template:
