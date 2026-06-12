@@ -25,6 +25,29 @@ Admin Gate provides two-factor authentication through email:
 
 The protected backend only receives traffic after this email-code check passes.
 
+## What It Is
+
+Admin Gate is:
+
+- a cheap, straightforward 2FA layer in front of sensitive web routes
+- a pragmatic answer to brute-force pressure on public admin/CMS/internal URLs
+- a self-hosted alternative to a Cloudflare-style access/DMZ layer when Cloudflare is not a fit
+- a real product-shaped tool that already solves a narrow production problem
+- a small nginx + Docker + email-code integration that a small team can understand, deploy, and debug without enterprise ceremony
+
+## What It Is Not
+
+Admin Gate is not:
+
+- a replacement for authentication inside the protected application
+- a replacement for strong passwords, user roles, sessions, audit logs, or permission checks
+- a military-grade security system
+- a WAF, DDoS protection service, SIEM, IDS/IPS, bot-management platform, or vulnerability scanner
+- a guarantee that the protected application is secure after the gate is passed
+- a good fit for high-compliance environments without additional review, logging, monitoring, and operational controls
+
+The intended model is blunt and practical: block anonymous public traffic before it reaches a sensitive route, require an allowed email plus one-time code, and keep the original application unchanged.
+
 ## Status
 
 This repository is prepared to be public:

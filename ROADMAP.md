@@ -12,6 +12,7 @@
 - English and Russian application UI and email text through file-based locales and `ADMIN_GATE_LOCALE`.
 - Polished responsive application screens with inline CSS and no public style asset path.
 - Neutral public UI copy that avoids exposing product or admin implementation details.
+- Documentation that states product scope, fit, and security boundaries.
 
 ## Next
 
