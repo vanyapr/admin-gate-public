@@ -24,6 +24,21 @@ SMTP_PASS=change-me
 SMTP_FROM="Access <mailer@example.com>"
 ```
 
+Отдельный mail server не нужен. Используйте любой готовый SMTP-транспорт, которому доверяете: почтовый ящик у провайдера, transactional email service или Gmail/Google Workspace.
+
+Пример для Gmail:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-16-digit-app-password
+SMTP_FROM="Access <your-address@gmail.com>"
+```
+
+Google документирует `smtp.gmail.com`, SSL port `465`, TLS port `587` и app-password authentication для приложений. Gmail app passwords требуют включенной 2-Step Verification. Используйте здесь app password, а не обычный пароль почтового ящика. Официальные ссылки Google: [Send email from an app](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app) и [Sign in with app passwords](https://support.google.com/accounts/answer/185833).
+
 Защищаемый route настраивается:
 
 ```bash

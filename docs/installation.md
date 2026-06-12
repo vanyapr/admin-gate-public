@@ -24,6 +24,21 @@ SMTP_PASS=change-me
 SMTP_FROM="Access <mailer@example.com>"
 ```
 
+You do not need a dedicated mail server. Use any SMTP transport you already trust: a hosted mailbox, a transactional provider, or Gmail/Google Workspace.
+
+Gmail example:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-16-digit-app-password
+SMTP_FROM="Access <your-address@gmail.com>"
+```
+
+Google documents `smtp.gmail.com`, SSL port `465`, TLS port `587`, and app-password authentication for apps. Gmail app passwords require 2-Step Verification. Use an app password here, not the normal mailbox password. Official Google docs: [Send email from an app](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app) and [Sign in with app passwords](https://support.google.com/accounts/answer/185833).
+
 The protected route is configurable:
 
 ```bash

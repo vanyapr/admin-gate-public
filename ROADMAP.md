@@ -20,6 +20,7 @@
 - Return to the originally requested protected URL after successful email-code verification.
 - Documentation for allowed-email management and cheap-first email checks before SMTP work.
 - WordPress `/wp-admin` and `/wp-login.php` protection examples.
+- Documentation for using ready SMTP transports such as Gmail.
 
 ## Next
 

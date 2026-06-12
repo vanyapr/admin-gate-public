@@ -307,6 +307,12 @@ Why:
 - The app does not implement SMTP itself.
 - Locale-aware email subject and body are selected once when the mailer is created.
 
+Operational note:
+
+- Admin Gate is designed to work with ready SMTP transports.
+- A hosted mailbox, transactional email provider, or Gmail/Google Workspace mailbox is enough.
+- For Gmail, use `smtp.gmail.com` with an app password, not the regular mailbox password.
+
 ## `src/app.ts`
 
 `src/app.ts` contains the Express app factory and the request flow.

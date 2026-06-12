@@ -135,6 +135,23 @@ The request flow is deliberately cheap-first:
 
 Unknown emails never trigger mail delivery or code generation. Combined with nginx rate limits, this makes the public gate hard to abuse cheaply: noisy strangers hit cheap checks, not expensive mailer work.
 
+## SMTP Transport
+
+Admin Gate does not require running your own mail server. It is usually easier to use an existing SMTP transport: a hosted mailbox, a transactional email provider, or a Gmail/Google Workspace mailbox.
+
+Gmail example:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-16-digit-app-password
+SMTP_FROM="Access <your-address@gmail.com>"
+```
+
+Google documents `smtp.gmail.com`, SSL port `465`, TLS port `587`, and app-password authentication for apps. For Gmail accounts, create an app password instead of using the regular account password; Google app passwords require 2-Step Verification. See Google's docs: [Send email from an app](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app) and [Sign in with app passwords](https://support.google.com/accounts/answer/185833).
+
 `ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 
 Application texts are stored in locale files:

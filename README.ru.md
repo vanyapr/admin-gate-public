@@ -135,6 +135,23 @@ ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 
 Неизвестные email не запускают отправку письма и генерацию кода. В связке с nginx rate limits это дает сильную защиту: чужой шум упирается в дешевые проверки, а не в дорогую работу mailer.
 
+## SMTP Transport
+
+Admin Gate не требует поднимать собственный mail server. Обычно удобнее использовать готовый SMTP-транспорт: почтовый ящик у провайдера, transactional email service или Gmail/Google Workspace mailbox.
+
+Пример для Gmail:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-16-digit-app-password
+SMTP_FROM="Access <your-address@gmail.com>"
+```
+
+Google документирует `smtp.gmail.com`, SSL port `465`, TLS port `587` и app-password authentication для приложений. Для Gmail используйте app password, а не обычный пароль аккаунта; app passwords доступны аккаунтам с включенной 2-Step Verification. Официальные ссылки Google: [Send email from an app](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app) и [Sign in with app passwords](https://support.google.com/accounts/answer/185833).
+
 `ADMIN_GATE_LOCALE` управляет языком интерфейса приложения и email-текстов. Поддерживаются значения `en` и `ru`.
 
 Тексты приложения хранятся в locale-файлах:
