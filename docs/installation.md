@@ -164,7 +164,7 @@ Set `admin_gate_render_protected_locations: false` when you already have nginx `
 
 ```nginx
 if ($admin_gate_has_session = 0) {
-    return 302 /admin-gate?return_to=$request_uri;
+    return 302 /admin-gate?return_to=$uri;
 }
 ```
 
@@ -284,7 +284,7 @@ sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
 sudo cp nginx/admin-gate-auth-snippet.conf /etc/nginx/includes/admin_gate_auth.conf
 ```
 
-`admin-gate-limits.conf` must be loaded in the nginx `http` context because `limit_req_zone` is not valid inside a `server` block. Most distro nginx configs already include `/etc/nginx/conf.d/*.conf` from `http`. If yours does not, add that include there manually.
+`admin-gate-limits.conf` must be loaded in the nginx `http` context because `limit_req_zone` and `map` are not valid inside a `server` block. Most distro nginx configs already include `/etc/nginx/conf.d/*.conf` from `http`. If yours does not, add that include there manually.
 
 For manual installation, edit `/etc/nginx/conf.d/admin_gate_limits.conf` and replace `change_me_to_a_random_base64url_or_hex_value_32_chars_min` with the exact same `ADMIN_GATE_SESSION_TOKEN` value from `/opt/admin-gate/.env`. Nginx uses that value for local cookie checks. If you change `ADMIN_GATE_COOKIE_NAME`, also change `$cookie_admin_gate_session` in that map to the matching nginx cookie variable.
 
@@ -356,4 +356,6 @@ Check the public route:
 curl -I https://example.com/admin
 ```
 
-Unauthenticated requests should redirect to `/admin-gate` with a `return_to` value. For example, a request to `https://example.com/makaroshki/reports` redirects to `/admin-gate?return_to=/makaroshki/reports`; after the code is accepted, the browser goes back to `/makaroshki/reports`, and nginx lets that request continue through the existing protected route handler.
+Unauthenticated requests should redirect to `/admin-gate` with a path-only `return_to` value. For example, a request to `https://example.com/makaroshki/reports` redirects to `/admin-gate?return_to=/makaroshki/reports`; after the code is accepted, the browser goes back to `/makaroshki/reports`, and nginx lets that request continue through the existing protected route handler.
+
+The default nginx snippets intentionally use `$uri`, not raw `$request_uri`, so query strings are not preserved. This avoids broken redirects when the original URL contains `&` and keeps the config simple. If exact query-string restoration matters for a deployment, implement a custom encoded redirect-state strategy before using raw `$request_uri`.

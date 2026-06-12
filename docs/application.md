@@ -21,12 +21,12 @@ The normal flow is:
 
 1. A user requests a protected route such as `/admin`, `/cms`, or `/makaroshki`.
 2. nginx checks the configured session cookie through `$cookie_admin_gate_session` and `$admin_gate_has_session`.
-3. If the cookie is missing or does not match the configured session token, nginx redirects the browser to `/admin-gate?return_to=$request_uri`.
+3. If the cookie is missing or does not match the configured session token, nginx redirects the browser to `/admin-gate?return_to=$uri`.
 4. The user enters an allowed email address.
 5. Admin Gate sends a one-time code to that email address.
 6. The user enters the code.
 7. Admin Gate writes an HTTP-only cookie containing the opaque session token. The cookie is scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
-8. The redirect page sends the browser back to the originally requested protected URL.
+8. The redirect page sends the browser back to the originally requested protected path.
 9. nginx starts allowing that protected route request to continue through the configured route handler.
 
 This keeps the protected site unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
@@ -35,7 +35,7 @@ This keeps the protected site unchanged. It also keeps the public gate screen ne
 
 - Protect one or more route prefixes on an existing nginx server.
 - Run the email-code gate without changing the protected site.
-- Return the browser to the protected URL that originally triggered the gate.
+- Return the browser to the protected path that originally triggered the gate.
 - Keep the public gate screen neutral and avoid exposing protected product details.
 - Rate-limit email-code and code-verification endpoints at nginx before Node.js receives the request.
 - Reject emails outside the allowlist before generating codes or calling SMTP.
@@ -512,7 +512,7 @@ What it does:
 
 Why:
 
-- The normal flow should return the browser to the originally requested protected URL.
+- The normal flow should return the browser to the originally requested protected path.
 - Manual visits to the gate still need a deterministic fallback.
 
 ### `resetStoresForTests()`
@@ -720,7 +720,7 @@ Why `204`:
 
 Why `401`:
 
-- Custom `auth_request` deployments can map it to a redirect through `error_page 401 =302 {basePath}?return_to=$request_uri`.
+- Custom `auth_request` deployments can map it to a redirect through `error_page 401 =302 {basePath}?return_to=$uri`.
 - The default nginx snippets do not call this endpoint on every protected request; they use `$admin_gate_has_session` instead.
 
 ### `GET {basePath}/redirect`
@@ -865,7 +865,7 @@ Purpose:
 
 Why this is a separate file:
 
-- `limit_req_zone` is valid only in nginx `http` context.
+- `limit_req_zone` and `map` are valid only in nginx `http` context.
 - The main `admin-gate.conf` file is included inside the protected site's `server` block.
 - Keeping zones in `nginx/admin-gate-limits.conf` avoids invalid nginx config and makes manual installation explicit.
 
@@ -934,7 +934,7 @@ Purpose:
 
 ```nginx
 if ($admin_gate_has_session = 0) {
-    return 302 /admin-gate?return_to=$request_uri;
+    return 302 /admin-gate?return_to=$uri;
 }
 ```
 
@@ -963,7 +963,7 @@ The `include` checks the cookie. The rest of the location stays responsible for 
 ```nginx
 location ^~ /admin {
     if ($admin_gate_has_session = 0) {
-        return 302 /admin-gate?return_to=$request_uri;
+        return 302 /admin-gate?return_to=$uri;
     }
 
     proxy_pass http://admin_backend;
@@ -1042,7 +1042,7 @@ What it does:
 8. Builds a local Docker image.
 9. Removes the old container if it exists.
 10. Starts the new container.
-11. Installs the nginx rate-limit include.
+11. Installs the nginx http-context include with rate-limit zones and the session-token `map`.
 12. Installs the turnkey nginx include.
 13. Installs the auth-only nginx snippet for existing locations.
 14. Runs `nginx -t`.

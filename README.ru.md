@@ -21,7 +21,7 @@ Admin Gate дает двухфакторную аутентификацию че
 3. Admin Gate проверяет email по `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate отправляет одноразовый код на этот email.
 5. После ввода правильного кода Admin Gate ставит HTTP-only cookie с opaque session token.
-6. Браузер возвращается на исходный защищаемый URL.
+6. Браузер возвращается на исходный защищаемый path.
 7. Nginx проверяет cookie локально через `$cookie_admin_gate_session` и `map`. Если cookie валидна, nginx продолжает обычный handler для этого route.
 
 Исходный route сайта получает трафик только после успешной проверки email-кода. В терминах nginx Admin Gate — это guard перед настроенным route prefix; после валидной cookie nginx продолжает запрос в следующий upstream, PHP handler, static handler или существующую site chain. Admin Gate не обязан сам проксировать защищаемое приложение.
@@ -29,8 +29,8 @@ Admin Gate дает двухфакторную аутентификацию че
 ## Возможности
 
 - Защищает один или несколько nginx route prefixes: например `/admin`, `/cms` или `/makaroshki`.
-- Возвращает браузер на исходный защищенный URL после успешной проверки email-кода.
-- Не требует изменений в защищаемом сайте: Admin Gate только решает, может ли nginx пропустить запрос дальше.
+- Возвращает браузер на исходный защищенный path после успешной проверки email-кода.
+- Не требует изменений в защищаемом сайте: Admin Gate выдает gate-cookie, а nginx проверяет ее локально и решает, пропускать ли запрос дальше.
 - Ограничивает частоту запросов email-кода и проверки кода на уровне nginx до попадания трафика в Node.js.
 - Поддерживает русский и английский интерфейс/email-тексты через locale-файлы.
 
@@ -89,7 +89,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=mailer@example.com
 SMTP_PASS=change-me
-SMTP_FROM="Admin Gate <mailer@example.com>"
+SMTP_FROM="Access <mailer@example.com>"
 ```
 
 Опциональные переменные:

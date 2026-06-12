@@ -47,7 +47,7 @@ location = /_admin_gate_auth {
 {% for protected_path in protected_paths %}
 location ^~ {{ protected_path }} {
     if ($admin_gate_has_session = 0) {
-        return 302 {{ admin_gate_base_path }}?return_to=$request_uri;
+        return 302 {{ admin_gate_base_path }}?return_to=$uri;
     }
 
     proxy_pass {{ admin_backend_upstream }};

@@ -5,7 +5,7 @@
 - Public repository baseline: secrets moved to environment variables.
 - TypeScript runtime structure.
 - Test suite with coverage gate.
-- Nginx integration through `auth_request`.
+- Nginx integration through local cookie checks, with `auth_request` kept only as a compatibility endpoint.
 - Ansible playbook for Docker build/run deployment and nginx include installation.
 - Docker image build path.
 - English and Russian documentation.
@@ -17,7 +17,7 @@
 - Detailed English application documentation for modules, functions, routes, and tradeoffs.
 - Multiple protected route prefixes through `ADMIN_PATHS` and `admin_gate_protected_paths`.
 - Nginx rate limits for email-code request and code verification endpoints.
-- Return to the originally requested protected URL after successful email-code verification.
+- Return to the originally requested protected path after successful email-code verification.
 - Documentation for allowed-email management and cheap-first email checks before SMTP work.
 - WordPress `/wp-admin` and `/wp-login.php` protection examples.
 - Documentation for using ready SMTP transports such as Gmail.

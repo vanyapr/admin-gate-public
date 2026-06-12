@@ -164,7 +164,7 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 ```nginx
 if ($admin_gate_has_session = 0) {
-    return 302 /admin-gate?return_to=$request_uri;
+    return 302 /admin-gate?return_to=$uri;
 }
 ```
 
@@ -284,7 +284,7 @@ sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
 sudo cp nginx/admin-gate-auth-snippet.conf /etc/nginx/includes/admin_gate_auth.conf
 ```
 
-`admin-gate-limits.conf` должен загружаться в nginx `http` context, потому что `limit_req_zone` нельзя объявлять внутри `server` block. В большинстве distro-конфигов nginx `/etc/nginx/conf.d/*.conf` уже подключен из `http`. Если у вас не так, добавьте include туда вручную.
+`admin-gate-limits.conf` должен загружаться в nginx `http` context, потому что `limit_req_zone` и `map` нельзя объявлять внутри `server` block. В большинстве distro-конфигов nginx `/etc/nginx/conf.d/*.conf` уже подключен из `http`. Если у вас не так, добавьте include туда вручную.
 
 При ручной установке отредактируйте `/etc/nginx/conf.d/admin_gate_limits.conf` и замените `change_me_to_a_random_base64url_or_hex_value_32_chars_min` на ровно тот же `ADMIN_GATE_SESSION_TOKEN`, который указан в `/opt/admin-gate/.env`. Nginx использует это значение для локальной проверки cookie. Если меняете `ADMIN_GATE_COOKIE_NAME`, также замените `$cookie_admin_gate_session` в этом map на соответствующую nginx cookie variable.
 
@@ -356,4 +356,6 @@ curl -I http://127.0.0.1:3003/admin-gate
 curl -I https://example.com/admin
 ```
 
-Неаутентифицированные запросы должны редиректиться на `/admin-gate` со значением `return_to`. Например, запрос к `https://example.com/makaroshki/reports` редиректится на `/admin-gate?return_to=/makaroshki/reports`; после принятого кода браузер возвращается на `/makaroshki/reports`, а nginx пропускает этот запрос дальше через существующий handler защищенного route.
+Неаутентифицированные запросы должны редиректиться на `/admin-gate` со значением `return_to` без query string. Например, запрос к `https://example.com/makaroshki/reports` редиректится на `/admin-gate?return_to=/makaroshki/reports`; после принятого кода браузер возвращается на `/makaroshki/reports`, а nginx пропускает этот запрос дальше через существующий handler защищенного route.
+
+Стандартные nginx snippets намеренно используют `$uri`, а не raw `$request_uri`, поэтому query string не сохраняется. Так мы избегаем кривых редиректов, когда исходный URL содержит `&`, и не усложняем nginx config. Если конкретному deployment нужен точный возврат со всеми query params, добавьте отдельную encoded redirect-state strategy перед использованием raw `$request_uri`.
