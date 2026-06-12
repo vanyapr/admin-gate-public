@@ -3,6 +3,8 @@ export type AppConfig = {
   locale: 'en' | 'ru';
   basePath: string;
   adminPath: string;
+  adminPaths: string[];
+  adminCookiePath: string;
   jwtSecret: string;
   emailWhitelist: string[];
   cookieName: string;
@@ -67,6 +69,22 @@ const normalizePath = (value: string, key: string): string => {
   return value.length > 1 ? value.replace(/\/+$/, '') : value;
 };
 
+const pathListFromEnv = (env: NodeJS.ProcessEnv): string[] => {
+  const raw = env.ADMIN_PATHS || env.ADMIN_PATH || '/admin';
+  const paths = raw
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => normalizePath(value, env.ADMIN_PATHS ? 'ADMIN_PATHS' : 'ADMIN_PATH'));
+  const uniquePaths = [...new Set(paths)];
+
+  if (uniquePaths.length === 0) {
+    throw new Error('ADMIN_PATHS must contain at least one path');
+  }
+
+  return uniquePaths;
+};
+
 const localeFromEnv = (env: NodeJS.ProcessEnv): 'en' | 'ru' => {
   const value = env.ADMIN_GATE_LOCALE || 'en';
   if (value === 'en' || value === 'ru') {
@@ -76,6 +94,7 @@ const localeFromEnv = (env: NodeJS.ProcessEnv): 'en' | 'ru' => {
 };
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
+  const adminPaths = pathListFromEnv(env);
   const emailWhitelist = required(env, 'ADMIN_GATE_EMAIL_WHITELIST')
     .split(',')
     .map((email) => email.trim().toLowerCase())
@@ -89,7 +108,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
     port: intFromEnv(env, 'PORT', 3003),
     locale: localeFromEnv(env),
     basePath: normalizePath(env.ADMIN_GATE_BASE_PATH || '/admin-gate', 'ADMIN_GATE_BASE_PATH'),
-    adminPath: normalizePath(env.ADMIN_PATH || '/admin', 'ADMIN_PATH'),
+    adminPath: adminPaths[0],
+    adminPaths,
+    adminCookiePath: adminPaths.length === 1 ? adminPaths[0] : '/',
     jwtSecret: required(env, 'ADMIN_GATE_JWT_SECRET'),
     emailWhitelist,
     cookieName: env.ADMIN_GATE_COOKIE_NAME || 'admin_gate_session',

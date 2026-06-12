@@ -93,10 +93,10 @@ ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
 ADMIN_GATE_CODE_TTL_SECONDS=300
 ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
 ADMIN_GATE_ATTEMPT_LIMIT=10
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ```
 
-`ADMIN_PATH` — защищаемый route prefix. Это может быть `/admin`, `/makaroshki`, `/cms` или любой другой path, который должен защищать nginx.
+`ADMIN_PATHS` — список защищаемых route prefixes через запятую. Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие paths, которые должен защищать nginx. `ADMIN_PATH=/admin` все еще поддерживается для старых single-path деплоев.
 
 `ADMIN_GATE_LOCALE` управляет языком интерфейса приложения и email-текстов. Поддерживаются значения `en` и `ru`.
 

@@ -27,10 +27,10 @@ SMTP_FROM="Access <mailer@example.com>"
 The protected route is configurable:
 
 ```bash
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ```
 
-It can be `/admin`, `/makaroshki`, `/cms`, or any other route prefix nginx should protect.
+It can contain `/admin`, `/makaroshki`, `/cms`, or any other route prefixes nginx should protect. For older single-path deployments, `ADMIN_PATH=/admin` is still supported.
 
 ## Option 1: Ansible
 
@@ -50,7 +50,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e admin_gate_protected_path='/admin' \
+  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]' \
   -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
@@ -63,7 +63,9 @@ admin_gate_image_name: admin-gate:local
 admin_gate_host: 127.0.0.1
 admin_gate_port: 3003
 admin_gate_base_path: /admin-gate
-admin_gate_protected_path: /admin
+admin_gate_protected_paths:
+  - /admin
+  - /makaroshki
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
@@ -104,7 +106,7 @@ Edit `.env`:
 PORT=3003
 ADMIN_GATE_LOCALE=en
 ADMIN_GATE_BASE_PATH=/admin-gate
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 ADMIN_GATE_COOKIE_NAME=admin_gate_session
@@ -140,7 +142,7 @@ sudo mkdir -p /etc/nginx/includes
 sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
 ```
 
-If the protected route is not `/admin`, edit `/etc/nginx/includes/admin_gate.conf` and change the `location ^~ /admin` block to your route prefix.
+If you need to protect more than one route manually, duplicate the protected `location ^~ /admin` block in `/etc/nginx/includes/admin_gate.conf` and change each copy to the route prefix you need.
 
 Add the include inside the target nginx `server` block:
 
@@ -181,4 +183,4 @@ Check the public route:
 curl -I https://example.com/admin
 ```
 
-Unauthenticated requests should redirect to `/admin-gate`. After a successful email-code check, nginx should proxy the protected route to `admin_backend`.
+Unauthenticated requests should redirect to `/admin-gate`. After a successful email-code check, nginx should proxy the protected routes to `admin_backend`.

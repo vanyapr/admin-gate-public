@@ -27,7 +27,7 @@ The normal flow is:
 6. The user enters an allowed email address.
 7. Admin Gate sends a one-time code to that email address.
 8. The user enters the code.
-9. Admin Gate writes an HTTP-only JWT cookie scoped to the protected route prefix.
+9. Admin Gate writes an HTTP-only JWT cookie scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
 10. nginx starts allowing requests to the protected backend.
 
 This keeps the protected backend unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
@@ -63,7 +63,9 @@ Fields:
 - `port`: TCP port for the Express process.
 - `locale`: active UI/email locale, currently `en` or `ru`.
 - `basePath`: public path where the gate UI lives, default `/admin-gate`.
-- `adminPath`: protected route prefix where the session cookie is valid, default `/admin`.
+- `adminPath`: first protected route prefix and post-login redirect target, default `/admin`.
+- `adminPaths`: all protected route prefixes parsed from `ADMIN_PATHS` or legacy `ADMIN_PATH`.
+- `adminCookiePath`: cookie path. It is the single protected path for one-prefix deployments and `/` when multiple prefixes are configured.
 - `jwtSecret`: signing key for gate session cookies.
 - `emailWhitelist`: list of allowed email addresses.
 - `cookieName`: name of the gate session cookie.
@@ -137,6 +139,39 @@ Why:
 - Express and nginx route matching should use stable path values.
 - `/admin` and `/admin/` should not accidentally become two different deployment shapes.
 
+### `pathListFromEnv(env)`
+
+Reads protected route prefixes.
+
+What it does:
+
+- Uses `ADMIN_PATHS` when set.
+- Falls back to legacy `ADMIN_PATH`.
+- Falls back to `/admin`.
+- Splits comma-separated values.
+- Trims whitespace.
+- Normalizes every path.
+- Removes duplicates.
+- Rejects an empty list.
+
+Why:
+
+- Several unrelated routes can be protected by one gate instance.
+- Single-path deployments remain backward-compatible.
+- Deduplication keeps nginx and cookie behavior predictable.
+
+Cookie path behavior:
+
+- one protected path: cookie path is that path
+- multiple protected paths: cookie path is `/`
+
+This is necessary because browsers do not support one cookie with several independent path scopes.
+
+Tradeoff:
+
+- With several protected paths, the gate cookie is sent to more routes on the same host.
+- The cookie is still HTTP-only and signed, and nginx still decides which routes are protected.
+
 ### `localeFromEnv(env)`
 
 Reads `ADMIN_GATE_LOCALE`.
@@ -158,6 +193,7 @@ Builds the full `AppConfig`.
 
 Important behavior:
 
+- `ADMIN_PATHS` is parsed before the final config object is built.
 - `ADMIN_GATE_EMAIL_WHITELIST` is split by comma.
 - Emails are trimmed and lowercased.
 - Empty whitelist entries are removed.
@@ -577,10 +613,11 @@ Why delete the code after success:
 
 - The code is single-use.
 
-Why the session cookie path is `config.adminPath`:
+Why the session cookie path is `config.adminCookiePath`:
 
-- The browser sends it only to the protected route prefix.
-- It is not sent to unrelated site paths.
+- With one protected route, the browser sends it only to that prefix.
+- With several protected routes, the browser needs a shared path, so the app uses `/`.
+- It is still HTTP-only and signed.
 
 Why `sameSite: 'lax'`:
 
@@ -620,7 +657,7 @@ Intermediate redirect page after successful verification.
 What happens:
 
 - Renders `views/redirect.ejs`.
-- The page redirects the browser to `config.adminPath`.
+- The page redirects the browser to `config.adminPath`, which is the first configured protected path.
 
 Why not redirect directly from `POST /verify-code` to the protected path:
 
@@ -774,6 +811,8 @@ Why nginx `auth_request`:
 - The protected app does not need code changes.
 - nginx already owns request routing.
 - The gate remains a small HTTP decision service.
+
+The Ansible template can render several protected `location` blocks from `admin_gate_protected_paths`.
 
 ## Docker
 

@@ -27,10 +27,10 @@ SMTP_FROM="Access <mailer@example.com>"
 Защищаемый route настраивается:
 
 ```bash
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ```
 
-Это может быть `/admin`, `/makaroshki`, `/cms` или любой другой route prefix, который должен защищать nginx.
+Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие route prefixes, которые должен защищать nginx. Для старых single-path деплоев `ADMIN_PATH=/admin` все еще поддерживается.
 
 ## Вариант 1: Ansible
 
@@ -50,7 +50,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e admin_gate_protected_path='/admin' \
+  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]' \
   -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
@@ -63,7 +63,9 @@ admin_gate_image_name: admin-gate:local
 admin_gate_host: 127.0.0.1
 admin_gate_port: 3003
 admin_gate_base_path: /admin-gate
-admin_gate_protected_path: /admin
+admin_gate_protected_paths:
+  - /admin
+  - /makaroshki
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
@@ -104,7 +106,7 @@ cp .env.example .env
 PORT=3003
 ADMIN_GATE_LOCALE=ru
 ADMIN_GATE_BASE_PATH=/admin-gate
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ADMIN_GATE_JWT_SECRET=change-me-to-a-long-random-string
 ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
 ADMIN_GATE_COOKIE_NAME=admin_gate_session
@@ -140,7 +142,7 @@ sudo mkdir -p /etc/nginx/includes
 sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
 ```
 
-Если защищаемый route не `/admin`, отредактируйте `/etc/nginx/includes/admin_gate.conf` и замените блок `location ^~ /admin` на нужный route prefix.
+Если вручную нужно защитить несколько routes, продублируйте protected-блок `location ^~ /admin` в `/etc/nginx/includes/admin_gate.conf` и замените каждую копию на нужный route prefix.
 
 Добавьте include внутрь нужного nginx `server` block:
 
@@ -181,4 +183,4 @@ curl -I http://127.0.0.1:3003/admin-gate
 curl -I https://example.com/admin
 ```
 
-Неаутентифицированные запросы должны редиректиться на `/admin-gate`. После успешной проверки email-кода nginx должен проксировать защищаемый route в `admin_backend`.
+Неаутентифицированные запросы должны редиректиться на `/admin-gate`. После успешной проверки email-кода nginx должен проксировать защищаемые routes в `admin_backend`.

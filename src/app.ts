@@ -158,7 +158,7 @@ export const createApp = ({
     res.cookie(config.cookieName, signSession(email, config), {
       httpOnly: true,
       maxAge: config.cookieMaxAgeMs,
-      path: config.adminPath,
+      path: config.adminCookiePath,
       sameSite: 'lax',
       secure: req.secure
     });

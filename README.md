@@ -93,10 +93,10 @@ ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
 ADMIN_GATE_CODE_TTL_SECONDS=300
 ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
 ADMIN_GATE_ATTEMPT_LIMIT=10
-ADMIN_PATH=/admin
+ADMIN_PATHS=/admin,/makaroshki
 ```
 
-`ADMIN_PATH` is the protected route prefix. It can be `/admin`, `/makaroshki`, `/cms`, or any other path that nginx should protect.
+`ADMIN_PATHS` is a comma-separated list of protected route prefixes. It can contain `/admin`, `/makaroshki`, `/cms`, or any other paths that nginx should protect. `ADMIN_PATH=/admin` is still supported for older single-path deployments.
 
 `ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 

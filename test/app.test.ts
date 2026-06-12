@@ -255,7 +255,11 @@ describe('admin gate app', () => {
   });
 
   it('uses a custom protected path for session cookies and redirects', async () => {
-    const config = testConfig({ adminPath: '/makaroshki' });
+    const config = testConfig({
+      adminPath: '/makaroshki',
+      adminPaths: ['/makaroshki'],
+      adminCookiePath: '/makaroshki'
+    });
     const app = createApp({
       config,
       mailer: { sendCode: vi.fn().mockResolvedValue(undefined) },
@@ -279,6 +283,37 @@ describe('admin gate app', () => {
 
     expect(cookies.join(';')).toContain('Path=/makaroshki');
     expect(redirect.text).toContain('/makaroshki');
+  });
+
+  it('uses a root-scoped session cookie for multiple protected paths', async () => {
+    const config = testConfig({
+      adminPath: '/admin',
+      adminPaths: ['/admin', '/makaroshki'],
+      adminCookiePath: '/'
+    });
+    const app = createApp({
+      config,
+      mailer: { sendCode: vi.fn().mockResolvedValue(undefined) },
+      generateCode: () => '123456'
+    });
+
+    const requestCode = await request(app)
+      .post('/admin-gate/request-code')
+      .type('form')
+      .send({ email: 'owner@example.com' });
+
+    const verify = await request(app)
+      .post('/admin-gate/verify-code')
+      .set('Cookie', requestCode.headers['set-cookie'])
+      .type('form')
+      .send({ code: '123456' });
+    const cookies = Array.isArray(verify.headers['set-cookie'])
+      ? verify.headers['set-cookie']
+      : [verify.headers['set-cookie']];
+    const redirect = await request(app).get('/admin-gate/redirect');
+
+    expect(cookies.join(';')).toContain('Path=/');
+    expect(redirect.text).toContain('/admin');
   });
 
   it('rejects missing or invalid session cookies', async () => {

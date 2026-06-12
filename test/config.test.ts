@@ -19,6 +19,8 @@ describe('loadConfig', () => {
       locale: 'en',
       basePath: '/admin-gate',
       adminPath: '/admin',
+      adminPaths: ['/admin'],
+      adminCookiePath: '/admin',
       emailWhitelist: ['owner@example.com', 'admin@example.com'],
       smtp: {
         port: 587,
@@ -39,6 +41,14 @@ describe('loadConfig', () => {
 
   it('accepts Russian locale', () => {
     expect(loadConfig({ ...validEnv, ADMIN_GATE_LOCALE: 'ru' }).locale).toBe('ru');
+  });
+
+  it('loads multiple protected paths from ADMIN_PATHS', () => {
+    expect(loadConfig({ ...validEnv, ADMIN_PATHS: '/admin, /makaroshki, /admin' })).toMatchObject({
+      adminPath: '/admin',
+      adminPaths: ['/admin', '/makaroshki'],
+      adminCookiePath: '/'
+    });
   });
 
   it('rejects missing required values', () => {
@@ -74,6 +84,18 @@ describe('loadConfig', () => {
   it('rejects paths without a leading slash', () => {
     expect(() => loadConfig({ ...validEnv, ADMIN_GATE_BASE_PATH: 'admin-gate' })).toThrow(
       'Environment variable ADMIN_GATE_BASE_PATH must start with /'
+    );
+  });
+
+  it('rejects protected paths without a leading slash', () => {
+    expect(() => loadConfig({ ...validEnv, ADMIN_PATHS: '/admin,makaroshki' })).toThrow(
+      'Environment variable ADMIN_PATHS must start with /'
+    );
+  });
+
+  it('rejects an empty protected path list', () => {
+    expect(() => loadConfig({ ...validEnv, ADMIN_PATHS: ' , ' })).toThrow(
+      'ADMIN_PATHS must contain at least one path'
     );
   });
 

@@ -18,7 +18,9 @@ location = /_admin_gate_auth {
     proxy_set_header X-Forwarded-Proto $scheme;
 }
 
-location ^~ {{ admin_gate_protected_path }} {
+{% set protected_paths = [admin_gate_protected_paths] if admin_gate_protected_paths is string else admin_gate_protected_paths %}
+{% for protected_path in protected_paths %}
+location ^~ {{ protected_path }} {
     auth_request /_admin_gate_auth;
     error_page 401 =302 {{ admin_gate_base_path }};
 
@@ -29,3 +31,5 @@ location ^~ {{ admin_gate_protected_path }} {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
+
+{% endfor %}

@@ -5,6 +5,8 @@ export const testConfig = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   locale: 'en',
   basePath: '/admin-gate',
   adminPath: '/admin',
+  adminPaths: ['/admin'],
+  adminCookiePath: '/admin',
   jwtSecret: 'test-secret-with-enough-length',
   emailWhitelist: ['owner@example.com'],
   cookieName: 'admin_gate_session',
