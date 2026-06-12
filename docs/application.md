@@ -5,6 +5,7 @@ Links:
 - [Русская версия](application.ru.md)
 - [README](../README.md)
 - [Installation](installation.md)
+- [Security policy](../SECURITY.md)
 
 This document explains how Admin Gate works internally. It is intentionally detailed: every module, function, route, and integration point is described with what it does, what happens at runtime, and why the implementation is kept this way.
 

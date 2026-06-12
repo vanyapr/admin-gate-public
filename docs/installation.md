@@ -5,6 +5,7 @@ Links:
 - [Русская версия](installation.ru.md)
 - [README](../README.md)
 - [Application documentation](application.md)
+- [Production checklist](production-checklist.md)
 
 Admin Gate can be installed in two practical ways:
 
@@ -12,6 +13,8 @@ Admin Gate can be installed in two practical ways:
 - manually: useful for first checks, small servers, or custom deployment flows
 
 Both options run Admin Gate as a Docker container on `127.0.0.1:3003` and connect nginx through include files.
+
+Local development and manual Node.js runs require Node.js `22.12` or newer. Docker builds use the `node:22-alpine` image.
 
 ## Required Settings
 

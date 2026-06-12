@@ -33,9 +33,9 @@ Links:
 - Nginx-local session cookie fast path with `ADMIN_GATE_SESSION_TOKEN`, so protected requests do not call the Docker container after login.
 - Top-of-document navigation links in English and Russian documentation.
 - Project metadata documents: `LICENSE`, `CONTRIBUTING.md`, and `CONTRIBUTING.ru.md`.
+- Publication readiness documents and checks: CI workflow, security policy, changelog, production checklist, package metadata, Docker run check, Ansible syntax check, and public screenshot.
 
 ## Next
 
-- Add GitHub Actions for typecheck, tests, and Docker build.
 - Add optional PM2 example for non-Docker servers.
-- Add release notes once the public history is recreated or cleaned.
+- Push the clean public history to `vanyapr/admin-gate-public`.

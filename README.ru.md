@@ -5,11 +5,16 @@
 - [English version](README.md)
 - [Установка](docs/installation.ru.md)
 - [Документация приложения](docs/application.ru.md)
+- [Production checklist](docs/production-checklist.ru.md)
+- [Политика безопасности](SECURITY.ru.md)
 - [Как участвовать](CONTRIBUTING.ru.md)
+- [История изменений](CHANGELOG.ru.md)
 - [Роадмап](ROADMAP.ru.md)
 - [Лицензия](LICENSE)
 
 Минимальный шлюз с кодом по email для защиты веб-путей за nginx.
+
+![Нейтральный экран Admin Gate](docs/assets/admin-gate-screen.png)
 
 ## Проблема
 
@@ -182,6 +187,8 @@ Google документирует `smtp.gmail.com`, SSL-порт `465`, TLS-по
 Минимальный CSS встроен в HTML, чтобы не светить отдельный публичный CSS-файл слоя защиты.
 
 ## Локальный запуск
+
+Используйте Node.js `22.12` или новее.
 
 ```bash
 npm install

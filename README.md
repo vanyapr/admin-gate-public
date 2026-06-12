@@ -5,11 +5,16 @@ Links:
 - [Русская версия](README.ru.md)
 - [Installation](docs/installation.md)
 - [Application documentation](docs/application.md)
+- [Production checklist](docs/production-checklist.md)
+- [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
 - [License](LICENSE)
 
 Minimal email-code gate for protected web routes behind nginx.
+
+![Neutral Admin Gate screen](docs/assets/admin-gate-screen.png)
 
 ## Problem
 
@@ -177,6 +182,8 @@ Public screen copy is intentionally neutral. It should tell an allowed user what
 The gate screen keeps its minimal CSS inline, so it does not expose an extra public asset URL that hints at the protection layer.
 
 ## Local Run
+
+Use Node.js `22.12` or newer.
 
 ```bash
 npm install

@@ -26,7 +26,8 @@ Avoid changes that add framework layers, background services, databases, queues,
 2. Keep the change small and focused.
 3. Update English and Russian documentation when behavior, configuration, deployment, or user-facing text changes.
 4. Do not commit real secrets, hostnames that should stay private, SMTP credentials, session tokens, private keys, dumps, or production logs.
-5. Run the checks:
+5. Use Node.js `22.12` or newer.
+6. Run the checks:
 
 ```bash
 npm run typecheck

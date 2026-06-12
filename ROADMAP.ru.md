@@ -34,9 +34,9 @@
 - Быстрый путь в nginx через `ADMIN_GATE_SESSION_TOKEN`: после входа защищенные запросы не дергают Docker-контейнер.
 - Навигационные ссылки вверху русской и английской документации.
 - Проектные документы: `LICENSE`, `CONTRIBUTING.md` и `CONTRIBUTING.ru.md`.
+- Подготовка к публикации: CI workflow, политика безопасности, changelog, production checklist, package metadata, проверка Docker, проверка Ansible syntax и публичный скриншот.
 
 ## Далее
 
-- Добавить GitHub Actions для typecheck, тестов и Docker build.
 - Добавить опциональный PM2-пример для серверов без Docker.
-- Добавить release notes после пересоздания или очистки публичной истории.
+- Залить чистую публичную историю в `vanyapr/admin-gate-public`.
