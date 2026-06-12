@@ -1,6 +1,10 @@
 # Установка
 
-[English version](installation.md)
+Ссылки:
+
+- [English version](installation.md)
+- [README](../README.ru.md)
+- [Документация приложения](application.ru.md)
 
 Admin Gate можно установить двумя способами:
 

@@ -1,6 +1,9 @@
 # Роадмап
 
-[English version](ROADMAP.md)
+Ссылки:
+
+- [English version](ROADMAP.md)
+- [README](README.ru.md)
 
 ## Сделано
 
@@ -29,6 +32,7 @@
 - Auth-only snippet и Ansible-переключатель для существующих nginx `location`.
 - Явная raw-prefix семантика защищаемых путей, совпадающая с `location ^~`.
 - Быстрый путь в nginx через `ADMIN_GATE_SESSION_TOKEN`: после входа защищенные запросы не дергают Docker-контейнер.
+- Навигационные ссылки вверху русской и английской документации.
 
 ## Далее
 

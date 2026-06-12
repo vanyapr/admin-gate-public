@@ -1,6 +1,9 @@
 # Roadmap
 
-[Русская версия](ROADMAP.ru.md)
+Links:
+
+- [Русская версия](ROADMAP.ru.md)
+- [README](README.md)
 
 ## Done
 
@@ -28,6 +31,7 @@
 - Auth-only nginx snippet and Ansible switch for existing protected locations, so nginx can check the gate cookie and then continue its normal route handler.
 - Explicit raw-prefix semantics for protected paths, matching nginx `location ^~` behavior.
 - Nginx-local session cookie fast path with `ADMIN_GATE_SESSION_TOKEN`, so protected requests do not call the Docker container after login.
+- Top-of-document navigation links in English and Russian documentation.
 
 ## Next
 

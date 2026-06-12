@@ -1,6 +1,11 @@
 # Admin Gate
 
-[Русская версия](README.ru.md)
+Links:
+
+- [Русская версия](README.ru.md)
+- [Installation](docs/installation.md)
+- [Application documentation](docs/application.md)
+- [Roadmap](ROADMAP.md)
 
 Minimal email-code gate for protected web routes behind nginx.
 
@@ -168,20 +173,6 @@ Choose the active language through `ADMIN_GATE_LOCALE`; no code changes are need
 Public screen copy is intentionally neutral. It should tell an allowed user what to do, but it should not explain the protected product, admin URL, or security scheme to a stranger. Keep implementation details in documentation, not on the public gate screen.
 
 The gate screen keeps its minimal CSS inline, so it does not expose an extra public asset URL that hints at the protection layer.
-
-## Installation
-
-Use the installation guide:
-
-- [English installation guide](docs/installation.md)
-- [Russian installation guide](docs/installation.ru.md)
-
-## Application Documentation
-
-For detailed app internals, request flow, functions, routes, and design tradeoffs:
-
-- [English application documentation](docs/application.md)
-- [Russian application documentation](docs/application.ru.md)
 
 ## Local Run
 

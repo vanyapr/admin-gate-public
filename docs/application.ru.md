@@ -1,6 +1,10 @@
 # Документация приложения
 
-[English version](application.md)
+Ссылки:
+
+- [English version](application.md)
+- [README](../README.ru.md)
+- [Установка](installation.ru.md)
 
 Документ описывает внутреннее устройство Admin Gate: модули, функции, маршруты, nginx-интеграцию и основные компромиссы.
 
