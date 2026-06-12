@@ -16,15 +16,15 @@ Admin Gate добавляет небольшой слой аутентифика
 
 Admin Gate дает двухфакторную аутентификацию через email:
 
-1. Nginx отправляет неаутентифицированные запросы к защищаемому path на `/admin-gate`.
+1. Nginx перехватывает запросы к защищаемому path и спрашивает Admin Gate, есть ли у браузера валидная gate-cookie.
 2. Пользователь вводит email.
 3. Admin Gate проверяет email по `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate отправляет одноразовый код на этот email.
 5. После ввода правильного кода Admin Gate ставит HTTP-only JWT cookie.
 6. Браузер возвращается на исходный защищаемый URL.
-7. Nginx защищает настроенный path через `auth_request` и спрашивает Admin Gate, валидна ли cookie.
+7. Nginx снова проверяет cookie через `auth_request`. Если cookie валидна, nginx продолжает обычный handler для этого route.
 
-Исходный route сайта получает трафик только после успешной проверки email-кода. В терминах nginx Admin Gate — это guard перед настроенным route prefix; после валидной cookie nginx передает запрос дальше в следующий upstream или handler сайта.
+Исходный route сайта получает трафик только после успешной проверки email-кода. В терминах nginx Admin Gate — это guard перед настроенным route prefix; после валидной cookie nginx продолжает запрос в следующий upstream, PHP handler, static handler или существующую site chain. Admin Gate не обязан сам проксировать защищаемое приложение.
 
 ## Возможности
 
@@ -106,7 +106,7 @@ ADMIN_GATE_ATTEMPT_LIMIT=10
 ADMIN_PATHS=/admin,/makaroshki
 ```
 
-`ADMIN_PATHS` — список защищаемых route prefixes через запятую. Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие paths, которые должен защищать nginx. `ADMIN_PATH=/admin` все еще поддерживается для старых single-path деплоев.
+`ADMIN_PATHS` — список защищаемых nginx-style prefixes через запятую. Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие prefixes, которые должен защищать nginx. Prefix matching намеренно raw: `/wp-admin` также покрывает `/wp-admin.jpg`, потому что nginx `location ^~ /wp-admin` работает так же. `ADMIN_PATH=/admin` все еще поддерживается для старых single-path деплоев.
 
 Пример для WordPress:
 

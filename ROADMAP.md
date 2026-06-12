@@ -23,6 +23,8 @@
 - Documentation for using ready SMTP transports such as Gmail.
 - Detailed source comments for runtime flow, tradeoffs, and expected behavior in `src`.
 - Example Ansible inventory and group variables files for file-based deploy configuration.
+- Auth-only nginx snippet and Ansible switch for existing protected locations, so nginx can check the gate cookie and then continue its normal route handler.
+- Explicit raw-prefix semantics for protected paths, matching nginx `location ^~` behavior.
 
 ## Next
 

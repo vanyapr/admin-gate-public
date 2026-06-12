@@ -16,15 +16,15 @@ It is meant to cover the same practical need as a Cloudflare-style DMZ or access
 
 Admin Gate provides two-factor authentication through email:
 
-1. Nginx sends unauthenticated requests for the protected route prefix, for example `/admin` or `/makaroshki`, to `/admin-gate`.
+1. Nginx intercepts requests for the protected route prefix, for example `/admin` or `/makaroshki`, and asks Admin Gate whether the browser already has a valid gate cookie.
 2. The user enters an email address.
 3. Admin Gate checks the email against `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate sends a one-time code to that email address.
 5. After the correct code is entered, Admin Gate writes an HTTP-only JWT cookie.
 6. The browser returns to the originally requested protected URL.
-7. Nginx protects the configured path with `auth_request` and asks Admin Gate whether the cookie is valid.
+7. Nginx checks the cookie again through `auth_request`. If it is valid, nginx continues the normal configured handler for that route.
 
-The original site route receives traffic only after this email-code check passes. In nginx terms, Admin Gate is a guard in front of the configured route prefix; after the cookie is valid, nginx passes the request to the next configured upstream or site handler.
+The original site route receives traffic only after this email-code check passes. In nginx terms, Admin Gate is a guard in front of the configured route prefix; after the cookie is valid, nginx continues to the next configured upstream, PHP handler, static handler, or existing site chain. Admin Gate does not have to proxy the protected application itself.
 
 ## Features
 
@@ -106,7 +106,7 @@ ADMIN_GATE_ATTEMPT_LIMIT=10
 ADMIN_PATHS=/admin,/makaroshki
 ```
 
-`ADMIN_PATHS` is a comma-separated list of protected route prefixes. It can contain `/admin`, `/makaroshki`, `/cms`, or any other paths that nginx should protect. `ADMIN_PATH=/admin` is still supported for older single-path deployments.
+`ADMIN_PATHS` is a comma-separated list of protected nginx-style prefixes. It can contain `/admin`, `/makaroshki`, `/cms`, or any other prefixes that nginx should protect. Prefix matching is intentionally raw: `/wp-admin` also covers `/wp-admin.jpg`, because nginx `location ^~ /wp-admin` works the same way. `ADMIN_PATH=/admin` is still supported for older single-path deployments.
 
 WordPress example:
 

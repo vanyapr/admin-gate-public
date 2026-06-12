@@ -29,7 +29,7 @@ The normal flow is:
 8. The user enters the code.
 9. Admin Gate writes an HTTP-only JWT cookie scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
 10. The redirect page sends the browser back to the originally requested protected URL.
-11. nginx starts allowing that protected route request to reach the configured next hop.
+11. nginx starts allowing that protected route request to continue through the configured route handler.
 
 This keeps the protected site unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
 
@@ -37,7 +37,7 @@ This keeps the protected site unchanged. It also keeps the public gate screen ne
 
 - Protect one or more route prefixes on an existing nginx server.
 - Run the email-code gate without changing the protected site.
-- Return the browser to the exact protected URL that originally triggered the gate.
+- Return the browser to the protected URL that originally triggered the gate.
 - Keep the public gate screen neutral and avoid exposing protected product details.
 - Rate-limit email-code and code-verification endpoints at nginx before Node.js receives the request.
 - Reject emails outside the allowlist before generating codes or calling SMTP.
@@ -500,6 +500,7 @@ Why:
 - Admin Gate must redirect back to local protected routes only.
 - Full external URLs would create an open redirect.
 - Returning only to configured protected prefixes keeps the gate aligned with nginx.
+- Prefix matching is deliberately raw, not segment-aware: `/wp-admin` also matches `/wp-admin.jpg`, the same way nginx `location ^~ /wp-admin` does.
 
 ### `getSafeReturnTo(value, config)`
 
@@ -834,7 +835,9 @@ Design choices:
 
 ## Nginx Integration
 
-The default static include is `nginx/admin-gate.conf`.
+The default static turnkey include is `nginx/admin-gate.conf`.
+
+The static base include for existing-location installs is `nginx/admin-gate-base.conf`.
 
 The Ansible-rendered include is `ansible/templates/admin_gate.conf.j2`.
 
@@ -921,7 +924,34 @@ Purpose:
 - nginx calls this internally through `auth_request`.
 - It is not directly available to public clients because of `internal`.
 
-### Protected route location
+### Auth-only snippet
+
+```nginx
+auth_request /_admin_gate_auth;
+error_page 401 =302 /admin-gate?return_to=$request_uri;
+```
+
+Purpose:
+
+- Adds the gate cookie check to an existing nginx `location`.
+- Lets nginx continue the normal handler when Admin Gate returns `204`.
+- Redirects unauthenticated users to the gate when Admin Gate returns `401`.
+
+This is the core integration model. Admin Gate does not need to proxy the protected application; it only tells nginx whether the request has a valid gate session cookie.
+
+Example with an existing route:
+
+```nginx
+location ^~ /wp-admin {
+    include /etc/nginx/includes/admin_gate_auth.conf;
+
+    try_files $uri $uri/ /index.php?$args;
+}
+```
+
+The `include` checks the cookie. The rest of the location stays responsible for WordPress, PHP, static files, an upstream app, or whatever already served that route.
+
+### Turnkey protected route location
 
 ```nginx
 location ^~ /admin {
@@ -935,7 +965,9 @@ Purpose:
 
 - Protects the chosen route prefix.
 - Redirects unauthenticated users to the gate.
-- Proxies authenticated users to the configured next hop for the protected route.
+- Proxies authenticated users to the configured HTTP next hop for the protected route.
+
+This turnkey form is useful for a simple reverse-proxy deployment. For existing nginx locations, prefer the auth-only snippet so the current `proxy_pass`, `fastcgi_pass`, `try_files`, or other handler remains in place.
 
 Why nginx `auth_request`:
 
@@ -944,6 +976,10 @@ Why nginx `auth_request`:
 - The gate remains a small HTTP decision service.
 
 The Ansible template can render several protected `location` blocks from `admin_gate_protected_paths`.
+
+Set `admin_gate_render_protected_locations: false` to stop Ansible from rendering these turnkey protected locations. That is the right mode when the target server already has its own `location` blocks and only needs the auth-only snippet.
+
+The Ansible playbook also installs `admin_gate_auth_snippet_path`, which defaults to `/etc/nginx/includes/admin_gate_auth.conf`, for existing-location integration.
 
 WordPress example:
 
@@ -996,9 +1032,11 @@ What it does:
 8. Builds a local Docker image.
 9. Removes the old container if it exists.
 10. Starts the new container.
-11. Installs the nginx include.
-12. Runs `nginx -t`.
-13. Reloads nginx through a handler.
+11. Installs the nginx rate-limit include.
+12. Installs the turnkey nginx include.
+13. Installs the auth-only nginx snippet for existing locations.
+14. Runs `nginx -t`.
+15. Reloads nginx through a handler.
 
 Why Docker CLI instead of an Ansible Docker collection:
 

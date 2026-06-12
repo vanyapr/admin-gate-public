@@ -43,6 +43,7 @@ location = /_admin_gate_auth {
 }
 
 {% set protected_paths = [admin_gate_protected_paths] if admin_gate_protected_paths is string else admin_gate_protected_paths %}
+{% if admin_gate_render_protected_locations %}
 {% for protected_path in protected_paths %}
 location ^~ {{ protected_path }} {
     auth_request /_admin_gate_auth;
@@ -57,3 +58,4 @@ location ^~ {{ protected_path }} {
 }
 
 {% endfor %}
+{% endif %}

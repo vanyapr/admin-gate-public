@@ -289,6 +289,23 @@ describe('admin gate app', () => {
     expect(redirect.text).toContain('/makaroshki/settings');
   });
 
+  it('treats protected paths as raw nginx-style prefixes', async () => {
+    const config = testConfig({
+      adminPath: '/wp-admin',
+      adminPaths: ['/wp-admin'],
+      adminCookiePath: '/wp-admin'
+    });
+    const app = createApp({
+      config,
+      mailer: { sendCode: vi.fn() }
+    });
+
+    const gate = await request(app).get('/admin-gate?return_to=/wp-admin.jpg');
+    const redirect = await request(app).get('/admin-gate/redirect').set('Cookie', gate.headers['set-cookie']);
+
+    expect(redirect.text).toContain('data-return-to="/wp-admin.jpg"');
+  });
+
   it('uses a root-scoped session cookie for multiple protected paths', async () => {
     const config = testConfig({
       adminPath: '/admin',

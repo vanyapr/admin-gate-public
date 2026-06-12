@@ -128,8 +128,12 @@ const firstQueryValue = (value: unknown): string | undefined => {
  *
  * The target must be a local absolute path, must not be protocol-relative
  * (`//evil.example`), and must point into one of the configured protected route
- * prefixes. This prevents open redirects and also prevents the gate from being
- * used as a generic redirector to public site pages that do not need protection.
+ * prefixes. The match is intentionally a raw nginx-style prefix match, not a
+ * route-segment match: `/wp-admin` also allows `/wp-admin.jpg`. That keeps the
+ * application decision aligned with `location ^~ /wp-admin`, where nginx also
+ * treats the configured value as a prefix. This prevents open redirects and
+ * also prevents the gate from being used as a generic redirector to public site
+ * pages that do not need protection.
  */
 const isAllowedReturnTo = (value: string, config: AppConfig): boolean =>
   value.startsWith('/') &&
@@ -349,7 +353,7 @@ export const createApp = ({
    *
    * nginx calls this route for protected requests and only cares about the
    * status code. `204` means the cookie is valid and nginx may continue to the
-   * protected upstream. `401` means nginx should apply its configured
+   * protected route handler. `401` means nginx should apply its configured
    * `error_page` redirect to the gate screen.
    */
   app.get(`${config.basePath}/check`, (req, res) => {

@@ -39,13 +39,13 @@ SMTP_FROM="Access <your-address@gmail.com>"
 
 Google документирует `smtp.gmail.com`, SSL port `465`, TLS port `587` и app-password authentication для приложений. Gmail app passwords требуют включенной 2-Step Verification. Используйте здесь app password, а не обычный пароль почтового ящика. Официальные ссылки Google: [Send email from an app](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app) и [Sign in with app passwords](https://support.google.com/accounts/answer/185833).
 
-Защищаемый route настраивается:
+Защищаемые route prefixes настраиваются:
 
 ```bash
 ADMIN_PATHS=/admin,/makaroshki
 ```
 
-Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие route prefixes, которые должен защищать nginx. Для старых single-path деплоев `ADMIN_PATH=/admin` все еще поддерживается.
+Там могут быть `/admin`, `/makaroshki`, `/cms` или любые другие nginx-style prefixes, которые должен защищать nginx. Prefix matching намеренно raw: `/wp-admin` также покрывает `/wp-admin.jpg`, как и nginx `location ^~ /wp-admin`. Для старых single-path деплоев `ADMIN_PATH=/admin` все еще поддерживается.
 
 Для WordPress обычно нужно закрывать оба admin path:
 
@@ -72,7 +72,7 @@ cp ansible/group_vars/admin_gate.example.yml ansible/group_vars/admin_gate.yml
 Отредактируйте:
 
 - `ansible/inventory.ini`: hostname/IP сервера и SSH user
-- `ansible/group_vars/admin_gate.yml`: настройки Admin Gate, разрешенные email, SMTP credentials, protected paths и upstream
+- `ansible/group_vars/admin_gate.yml`: настройки Admin Gate, разрешенные email, SMTP credentials, protected paths и опциональный turnkey upstream
 
 `ansible/inventory.ini` и `ansible/group_vars/admin_gate.yml` игнорируются git. Получается простой workflow: заполнил файл, запустил деплой, не светишь секреты в shell history.
 
@@ -123,8 +123,10 @@ admin_gate_protected_paths:
 admin_gate_email_whitelist:
   - owner@example.com
   - admin@example.com
+admin_gate_render_protected_locations: true
 admin_backend_upstream: http://127.0.0.1:8080
 admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+admin_gate_auth_snippet_path: /etc/nginx/includes/admin_gate_auth.conf
 admin_gate_limits_include_path: /etc/nginx/conf.d/admin_gate_limits.conf
 admin_gate_email_limit_rate: 2r/m
 admin_gate_email_limit_burst: 3
@@ -143,7 +145,30 @@ admin_gate_protected_paths:
 
 Запрос email-кода и проверка кода ограничены по частоте на стороне nginx до попадания трафика в Node.js. `admin_gate_email_limit_rate` защищает `/admin-gate/request-code`; `admin_gate_verify_limit_rate` защищает `/admin-gate/verify-code`.
 
-`admin_backend_upstream` — это следующий hop для защищенных запросов после валидной gate-cookie. Это может быть исходный app upstream, другой локальный nginx listener, PHP-FPM через вашу текущую nginx-схему или любой внутренний HTTP service, который обычно обслуживает защищаемый route. `http://127.0.0.1:8080` — только пример по умолчанию.
+`admin_gate_include_path` устанавливает public gate locations, внутренний `/_admin_gate_auth` endpoint и turnkey protected `location` block для каждого значения из `admin_gate_protected_paths`.
+
+Поставьте `admin_gate_render_protected_locations: false`, если у вас уже есть nginx `location` blocks для защищаемых routes. В этом режиме playbook все равно установит gate UI locations и `/_admin_gate_auth`, но не будет генерировать конкурирующие protected `location` blocks.
+
+`admin_gate_auth_snippet_path` устанавливает маленький auth-only snippet:
+
+```nginx
+auth_request /_admin_gate_auth;
+error_page 401 =302 /admin-gate?return_to=$request_uri;
+```
+
+Используйте этот snippet внутри существующего nginx `location`, если нужно только проверить gate-cookie, а затем продолжить обычный handler route:
+
+```nginx
+location ^~ /wp-admin {
+    include /etc/nginx/includes/admin_gate_auth.conf;
+
+    # Существующий WordPress/PHP/static/proxy handling остается здесь.
+}
+```
+
+Это основная модель интеграции: Admin Gate отвечает на вопрос "cookie валидна?", а nginx сам решает, что делать дальше. Для этого режима в Ansible задайте `admin_gate_render_protected_locations: false`.
+
+`admin_backend_upstream` нужен только для turnkey protected `location` blocks, которые рендерятся в `admin_gate_include_path`. Это удобно, когда защищенный route после валидной cookie должен обслуживаться простым HTTP upstream. Если вы подключаете `admin_gate_auth.conf` внутри существующих locations, оставьте текущий `proxy_pass`, `fastcgi_pass`, `try_files` или другой handler там.
 
 ### Управление разрешенными email через Ansible
 
@@ -244,11 +269,39 @@ Admin Gate проверяет `ADMIN_GATE_EMAIL_WHITELIST` до генераци
 sudo mkdir -p /etc/nginx/includes
 sudo cp nginx/admin-gate-limits.conf /etc/nginx/conf.d/admin_gate_limits.conf
 sudo cp nginx/admin-gate.conf /etc/nginx/includes/admin_gate.conf
+sudo cp nginx/admin-gate-auth-snippet.conf /etc/nginx/includes/admin_gate_auth.conf
 ```
 
 `admin-gate-limits.conf` должен загружаться в nginx `http` context, потому что `limit_req_zone` нельзя объявлять внутри `server` block. В большинстве distro-конфигов nginx `/etc/nginx/conf.d/*.conf` уже подключен из `http`. Если у вас не так, добавьте include туда вручную.
 
-Если вручную нужно защитить несколько routes, продублируйте protected-блок `location ^~ /admin` в `/etc/nginx/includes/admin_gate.conf` и замените каждую копию на нужный route prefix.
+Если у вас уже есть nginx locations для защищаемых routes, добавьте auth-only snippet внутрь этих существующих locations:
+
+```bash
+sudo cp nginx/admin-gate-base.conf /etc/nginx/includes/admin_gate.conf
+sudo cp nginx/admin-gate-auth-snippet.conf /etc/nginx/includes/admin_gate_auth.conf
+```
+
+`admin-gate-base.conf` отдает gate UI и внутренний auth endpoint, но не определяет protected `location` blocks, поэтому не конфликтует с существующими locations.
+
+```nginx
+location ^~ /admin {
+    include /etc/nginx/includes/admin_gate_auth.conf;
+
+    proxy_pass http://existing_admin_backend;
+}
+```
+
+Для PHP/WordPress оставьте существующую PHP-обработку и добавьте snippet перед ней:
+
+```nginx
+location ^~ /wp-admin {
+    include /etc/nginx/includes/admin_gate_auth.conf;
+
+    try_files $uri $uri/ /index.php?$args;
+}
+```
+
+Если вам удобнее turnkey HTTP upstream, продублируйте protected-блок `location ^~ /admin` в `/etc/nginx/includes/admin_gate.conf` и замените каждую копию на нужный route prefix.
 
 Добавьте include внутрь нужного nginx `server` block:
 
@@ -289,4 +342,4 @@ curl -I http://127.0.0.1:3003/admin-gate
 curl -I https://example.com/admin
 ```
 
-Неаутентифицированные запросы должны редиректиться на `/admin-gate` со значением `return_to`. Например, запрос к `https://example.com/makaroshki/reports` редиректится на `/admin-gate?return_to=/makaroshki/reports`; после принятого кода браузер возвращается на `/makaroshki/reports`, а nginx пропускает этот запрос дальше в настроенный next hop.
+Неаутентифицированные запросы должны редиректиться на `/admin-gate` со значением `return_to`. Например, запрос к `https://example.com/makaroshki/reports` редиректится на `/admin-gate?return_to=/makaroshki/reports`; после принятого кода браузер возвращается на `/makaroshki/reports`, а nginx пропускает этот запрос дальше через существующий handler защищенного route.
