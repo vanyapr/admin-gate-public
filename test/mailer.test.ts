@@ -27,4 +27,20 @@ describe('createMailer', () => {
       text: 'Your admin access code: 123456'
     });
   });
+
+  it('sends Russian access code emails', async () => {
+    mocks.sendMail.mockClear();
+    mocks.sendMail.mockResolvedValue(undefined);
+    const config = testConfig({ locale: 'ru' });
+    const mailer = createMailer(config);
+
+    await mailer.sendCode('owner@example.com', '123456');
+
+    expect(mocks.sendMail).toHaveBeenCalledWith({
+      from: config.smtp.from,
+      to: 'owner@example.com',
+      subject: 'Код доступа к админке',
+      text: 'Ваш код для входа: 123456'
+    });
+  });
 });

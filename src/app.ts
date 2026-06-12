@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { AppConfig } from './config';
+import { getMessages } from './i18n';
 import type { Mailer } from './mailer';
 
 type CodeRecord = {
@@ -72,6 +73,7 @@ export const createApp = ({
   generateCode = () => crypto.randomInt(100000, 1000000).toString()
 }: AppDependencies) => {
   const app = express();
+  const t = getMessages(config.locale);
   app.set('trust proxy', true);
   app.set('view engine', 'ejs');
   app.set('views', path.join(process.cwd(), 'views'));
@@ -86,7 +88,7 @@ export const createApp = ({
   app.get(config.basePath, (_, res) => {
     res.clearCookie('email_validated', { path: config.basePath });
     res.clearCookie('current_email', { path: config.basePath });
-    res.render('gate', { basePath: config.basePath });
+    res.render('gate', { basePath: config.basePath, t });
   });
 
   app.post(`${config.basePath}/request-code`, async (req, res) => {
@@ -132,7 +134,7 @@ export const createApp = ({
       return res.redirect(config.basePath);
     }
 
-    return res.render('enter-code', { basePath: config.basePath, email });
+    return res.render('enter-code', { basePath: config.basePath, email, t });
   });
 
   app.post(`${config.basePath}/verify-code`, (req, res) => {
@@ -173,7 +175,7 @@ export const createApp = ({
   });
 
   app.get(`${config.basePath}/redirect`, (_, res) => {
-    res.render('redirect', { adminPath: config.adminPath });
+    res.render('redirect', { adminPath: config.adminPath, t });
   });
 
   app.use((_, res) => {

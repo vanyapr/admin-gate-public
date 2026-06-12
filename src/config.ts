@@ -1,5 +1,6 @@
 export type AppConfig = {
   port: number;
+  locale: 'en' | 'ru';
   basePath: string;
   adminPath: string;
   jwtSecret: string;
@@ -66,6 +67,14 @@ const normalizePath = (value: string, key: string): string => {
   return value.length > 1 ? value.replace(/\/+$/, '') : value;
 };
 
+const localeFromEnv = (env: NodeJS.ProcessEnv): 'en' | 'ru' => {
+  const value = env.ADMIN_GATE_LOCALE || 'en';
+  if (value === 'en' || value === 'ru') {
+    return value;
+  }
+  throw new Error('Environment variable ADMIN_GATE_LOCALE must be en or ru');
+};
+
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
   const emailWhitelist = required(env, 'ADMIN_GATE_EMAIL_WHITELIST')
     .split(',')
@@ -78,6 +87,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
 
   return {
     port: intFromEnv(env, 'PORT', 3003),
+    locale: localeFromEnv(env),
     basePath: normalizePath(env.ADMIN_GATE_BASE_PATH || '/admin-gate', 'ADMIN_GATE_BASE_PATH'),
     adminPath: normalizePath(env.ADMIN_PATH || '/admin', 'ADMIN_PATH'),
     jwtSecret: required(env, 'ADMIN_GATE_JWT_SECRET'),

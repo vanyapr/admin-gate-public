@@ -1,11 +1,13 @@
 import nodemailer from 'nodemailer';
 import type { AppConfig } from './config';
+import { getMessages } from './i18n';
 
 export type Mailer = {
   sendCode(email: string, code: string): Promise<void>;
 };
 
 export const createMailer = (config: AppConfig): Mailer => {
+  const t = getMessages(config.locale);
   const transporter = nodemailer.createTransport({
     host: config.smtp.host,
     port: config.smtp.port,
@@ -21,8 +23,8 @@ export const createMailer = (config: AppConfig): Mailer => {
       await transporter.sendMail({
         from: config.smtp.from,
         to: email,
-        subject: 'Admin access code',
-        text: `Your admin access code: ${code}`
+        subject: t.emailSubject,
+        text: t.emailText(code)
       });
     }
   };

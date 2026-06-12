@@ -1,5 +1,5 @@
-<h2>📩 Код отправлен на <%= email %></h2>
+<h2>📩 <%= t.codeSentTitle(email) %></h2>
 <form method="POST" action="<%= basePath %>/verify-code">
-    <input type="text" name="code" required placeholder="Введите код" />
-    <button type="submit">Подтвердить</button>
+    <input type="text" name="code" required placeholder="<%= t.codePlaceholder %>" />
+    <button type="submit"><%= t.verifyCodeButton %></button>
 </form>

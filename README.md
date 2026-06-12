@@ -1,5 +1,7 @@
 # Admin Gate
 
+[Русская версия](README.ru.md)
+
 Minimal email-code gate for admin panels behind nginx.
 
 ## Problem
@@ -32,6 +34,7 @@ This repository is prepared to be public:
 - TypeScript build is used for production
 - tests run with coverage
 - Docker and Ansible deployment paths are included
+- documentation, application UI, and email text support English and Russian
 
 Before making an old private repository public, rotate every secret that was ever committed and clean or recreate git history. Removing secrets from the latest commit is not enough.
 
@@ -60,6 +63,7 @@ Optional variables:
 
 ```bash
 PORT=3003
+ADMIN_GATE_LOCALE=en
 ADMIN_GATE_BASE_PATH=/admin-gate
 ADMIN_GATE_COOKIE_NAME=admin_gate_session
 ADMIN_GATE_COOKIE_MAX_AGE_SECONDS=86400
@@ -68,6 +72,8 @@ ADMIN_GATE_ATTEMPT_WINDOW_SECONDS=600
 ADMIN_GATE_ATTEMPT_LIMIT=10
 ADMIN_PATH=/admin
 ```
+
+`ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 
 ## Local Run
 

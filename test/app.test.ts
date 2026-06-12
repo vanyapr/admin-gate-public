@@ -17,7 +17,21 @@ describe('admin gate app', () => {
     const response = await request(app).get('/admin-gate');
 
     expect(response.status).toBe(200);
+    expect(response.text).toContain('Confirm admin access');
+    expect(response.text).toContain('Get code');
+  });
+
+  it('renders the Russian email form', async () => {
+    const app = createApp({
+      config: testConfig({ locale: 'ru' }),
+      mailer: { sendCode: vi.fn() }
+    });
+
+    const response = await request(app).get('/admin-gate');
+
+    expect(response.status).toBe(200);
     expect(response.text).toContain('Подтвердите права доступа');
+    expect(response.text).toContain('Получить код');
   });
 
   it('rejects malformed code requests', async () => {
@@ -68,6 +82,7 @@ describe('admin gate app', () => {
 
     expect(enterCode.status).toBe(200);
     expect(enterCode.text).toContain('owner@example.com');
+    expect(enterCode.text).toContain('Code sent to owner@example.com');
   });
 
   it('uses the default six-digit code generator', async () => {
@@ -253,6 +268,7 @@ describe('admin gate app', () => {
     const missing = await request(app).get('/missing');
 
     expect(redirect.status).toBe(200);
+    expect(redirect.text).toContain('Redirecting to the admin login');
     expect(redirect.text).toContain('/admin');
     expect(missing.status).toBe(404);
   });

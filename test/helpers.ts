@@ -2,6 +2,7 @@ import type { AppConfig } from '../src/config';
 
 export const testConfig = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   port: 3003,
+  locale: 'en',
   basePath: '/admin-gate',
   adminPath: '/admin',
   jwtSecret: 'test-secret-with-enough-length',

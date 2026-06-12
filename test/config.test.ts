@@ -16,6 +16,7 @@ describe('loadConfig', () => {
   it('loads required and optional values from env', () => {
     expect(loadConfig(validEnv)).toMatchObject({
       port: 3003,
+      locale: 'en',
       basePath: '/admin-gate',
       adminPath: '/admin',
       emailWhitelist: ['owner@example.com', 'admin@example.com'],
@@ -34,6 +35,10 @@ describe('loadConfig', () => {
 
   it('accepts true boolean values', () => {
     expect(loadConfig({ ...validEnv, SMTP_SECURE: 'true' }).smtp.secure).toBe(true);
+  });
+
+  it('accepts Russian locale', () => {
+    expect(loadConfig({ ...validEnv, ADMIN_GATE_LOCALE: 'ru' }).locale).toBe('ru');
   });
 
   it('rejects missing required values', () => {
@@ -57,6 +62,12 @@ describe('loadConfig', () => {
   it('rejects invalid booleans', () => {
     expect(() => loadConfig({ ...validEnv, SMTP_SECURE: 'yes' })).toThrow(
       'Environment variable SMTP_SECURE must be true or false'
+    );
+  });
+
+  it('rejects invalid locale values', () => {
+    expect(() => loadConfig({ ...validEnv, ADMIN_GATE_LOCALE: 'de' })).toThrow(
+      'Environment variable ADMIN_GATE_LOCALE must be en or ru'
     );
   });
 

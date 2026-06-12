@@ -1,13 +1,13 @@
-<h2>🛡 Подтвердите права доступа</h2>
+<h2>🛡 <%= t.gateTitle %></h2>
 <form method="POST" action="<%= basePath %>/request-code" onsubmit="handleSubmit(this)">
-    <input type="email" name="email" required placeholder="email@example.com" />
-    <button type="submit">Получить код</button>
+    <input type="email" name="email" required placeholder="<%= t.emailPlaceholder %>" />
+    <button type="submit"><%= t.requestCodeButton %></button>
 </form>
 
 <script>
     function handleSubmit(form) {
         const button = form.querySelector('button');
         button.disabled = true;
-        button.textContent = 'Отправляется...';
+        button.textContent = '<%= t.sendingButton %>';
     }
 </script>
