@@ -82,6 +82,18 @@ admin_gate_install_docker: true
 
 `admin_backend_upstream` — это следующий hop для защищенных запросов после валидной gate-cookie. Это может быть исходный app upstream, другой локальный nginx listener, PHP-FPM через вашу текущую nginx-схему или любой внутренний HTTP service, который обычно обслуживает защищаемый route. `http://127.0.0.1:8080` — только пример по умолчанию.
 
+### Управление разрешенными email через Ansible
+
+Задайте `admin_gate_email_whitelist` строкой через запятую или YAML-списком:
+
+```yaml
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+```
+
+Чтобы добавить доступ, добавьте email в список и запустите playbook заново. Чтобы убрать доступ, удалите email и запустите playbook заново. Playbook перепишет `.env` контейнера, пересоберет image, заменит container, проверит nginx и reload’ит nginx при необходимости.
+
 После завершения playbook проверьте:
 
 ```bash
@@ -142,6 +154,26 @@ docker run -d \
   -p 127.0.0.1:3003:3003 \
   admin-gate:local
 ```
+
+Чтобы позже вручную добавить разрешенный email, допишите его в `ADMIN_GATE_EMAIL_WHITELIST`:
+
+```bash
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com,new-user@example.com
+```
+
+Чтобы убрать доступ, удалите адрес из этого списка. Затем перезапустите container, чтобы приложение перечитало environment:
+
+```bash
+docker rm -f admin-gate
+docker run -d \
+  --name admin-gate \
+  --restart unless-stopped \
+  --env-file /opt/admin-gate/.env \
+  -p 127.0.0.1:3003:3003 \
+  admin-gate:local
+```
+
+Admin Gate проверяет `ADMIN_GATE_EMAIL_WHITELIST` до генерации кода, сохранения кода и обращения к SMTP. Вместе с nginx rate limits на `/admin-gate/request-code` это отсекает неизвестные email дешевыми проверками до начала дорогой работы по отправке писем.
 
 Установите nginx includes:
 

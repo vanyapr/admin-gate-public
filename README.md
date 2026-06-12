@@ -108,6 +108,25 @@ ADMIN_PATHS=/admin,/makaroshki
 
 `ADMIN_PATHS` is a comma-separated list of protected route prefixes. It can contain `/admin`, `/makaroshki`, `/cms`, or any other paths that nginx should protect. `ADMIN_PATH=/admin` is still supported for older single-path deployments.
 
+## Allowed Emails
+
+`ADMIN_GATE_EMAIL_WHITELIST` is the full list of email addresses that may request a one-time code:
+
+```bash
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com
+```
+
+To add an allowed user, append the email to the comma-separated list and restart or redeploy the Admin Gate container. To remove access, delete the email from the list and restart or redeploy the container. The application normalizes email addresses by trimming spaces and lowercasing them at startup.
+
+The request flow is deliberately cheap-first:
+
+1. nginx rate-limits requests to `/admin-gate/request-code`.
+2. Admin Gate normalizes the submitted email.
+3. Admin Gate checks whether the email is in `ADMIN_GATE_EMAIL_WHITELIST`.
+4. Only then does it generate a code, store it, and call SMTP.
+
+Unknown emails never trigger mail delivery or code generation. Combined with nginx rate limits, this makes the public gate hard to abuse cheaply: noisy strangers hit cheap checks, not expensive mailer work.
+
 `ADMIN_GATE_LOCALE` controls the application UI and email text. Supported values are `en` and `ru`.
 
 Application texts are stored in locale files:

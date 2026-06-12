@@ -82,6 +82,18 @@ The email-code request endpoint and code verification endpoint are rate-limited 
 
 `admin_backend_upstream` is the next hop for protected requests after the gate cookie is valid. It can be the original app upstream, another local nginx listener, PHP-FPM through your existing nginx layout, or any internal HTTP service that normally serves the protected route. `http://127.0.0.1:8080` is only the default example.
 
+### Managing allowed emails with Ansible
+
+Set `admin_gate_email_whitelist` as either a comma-separated string or a YAML list:
+
+```yaml
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+```
+
+To add access, add an email to the list and run the playbook again. To remove access, delete the email and run the playbook again. The playbook rewrites the container `.env`, rebuilds the image, replaces the container, validates nginx, and reloads nginx when needed.
+
 After the playbook finishes, check:
 
 ```bash
@@ -142,6 +154,26 @@ docker run -d \
   -p 127.0.0.1:3003:3003 \
   admin-gate:local
 ```
+
+To add an allowed email manually later, append it to `ADMIN_GATE_EMAIL_WHITELIST`:
+
+```bash
+ADMIN_GATE_EMAIL_WHITELIST=owner@example.com,admin@example.com,new-user@example.com
+```
+
+To remove access, delete the address from that list. Then restart the container so the application reloads the environment:
+
+```bash
+docker rm -f admin-gate
+docker run -d \
+  --name admin-gate \
+  --restart unless-stopped \
+  --env-file /opt/admin-gate/.env \
+  -p 127.0.0.1:3003:3003 \
+  admin-gate:local
+```
+
+Admin Gate checks `ADMIN_GATE_EMAIL_WHITELIST` before generating a code, storing it, or calling SMTP. Together with nginx rate limits on `/admin-gate/request-code`, unknown emails are rejected through cheap checks before expensive mail delivery work starts.
 
 Install the nginx includes:
 

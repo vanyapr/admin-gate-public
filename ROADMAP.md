@@ -18,6 +18,7 @@
 - Multiple protected route prefixes through `ADMIN_PATHS` and `admin_gate_protected_paths`.
 - Nginx rate limits for email-code request and code verification endpoints.
 - Return to the originally requested protected URL after successful email-code verification.
+- Documentation for allowed-email management and cheap-first email checks before SMTP work.
 
 ## Next
 

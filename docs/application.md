@@ -40,6 +40,7 @@ This keeps the protected site unchanged. It also keeps the public gate screen ne
 - Return the browser to the exact protected URL that originally triggered the gate.
 - Keep the public gate screen neutral and avoid exposing protected product details.
 - Rate-limit email-code and code-verification endpoints at nginx before Node.js receives the request.
+- Reject emails outside the allowlist before generating codes or calling SMTP.
 
 ## `src/server.ts`
 
@@ -594,7 +595,7 @@ Note:
 
 ### `POST {basePath}/request-code`
 
-Accepts an email and sends a one-time code.
+Accepts an email and sends a one-time code only when the email is allowed.
 
 Validation:
 
@@ -606,12 +607,21 @@ Validation:
 Runtime flow:
 
 1. Normalize email by trimming and lowercasing.
-2. Generate a six-digit code with `crypto.randomInt(...)`.
-3. Store `{ code, expiresAt }` in memory.
-4. Send the code through the injected mailer.
-5. If email sending fails, delete the stored code and return `500`.
-6. Set the temporary `current_email` cookie.
-7. Redirect to `{basePath}/enter-code`.
+2. Check whether the normalized email exists in `emailWhitelist`.
+3. Reject unknown emails with `403` before doing expensive work.
+4. Generate a six-digit code with `crypto.randomInt(...)`.
+5. Store `{ code, expiresAt }` in memory.
+6. Send the code through the injected mailer.
+7. If email sending fails, delete the stored code and return `500`.
+8. Set the temporary `current_email` cookie.
+9. Redirect to `{basePath}/enter-code`.
+
+Why whitelist check comes before code generation and SMTP:
+
+- Membership check against the in-memory allowlist is cheap.
+- Code generation, state writes, and SMTP delivery are more expensive.
+- Unknown emails should not trigger mail delivery or meaningful application work.
+- Combined with nginx rate limits, this gives the public endpoint a strong cheap-first abuse barrier.
 
 Why `crypto.randomInt(100000, 1000000)`:
 
