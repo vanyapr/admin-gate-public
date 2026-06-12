@@ -1,5 +1,24 @@
-<h2>📩 <%= t.codeSentTitle(email) %></h2>
-<form method="POST" action="<%= basePath %>/verify-code">
-    <input type="text" name="code" required placeholder="<%= t.codePlaceholder %>" />
-    <button type="submit"><%= t.verifyCodeButton %></button>
-</form>
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= t.pageTitle %></title>
+    <%- include('partials/styles') %>
+</head>
+<body>
+    <main class="gate-shell">
+        <section class="gate-panel" aria-labelledby="code-title">
+            <h1 id="code-title"><%= t.codeSentTitle(email) %></h1>
+            <p class="gate-description"><%= t.codeDescription %></p>
+            <p class="gate-meta"><%= email %></p>
+
+            <form class="gate-form" method="POST" action="<%= basePath %>/verify-code">
+                <label for="code"><%= t.codeLabel %></label>
+                <input id="code" class="code-input" type="text" name="code" required autofocus inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="<%= t.codePlaceholder %>" />
+                <button type="submit"><%= t.verifyCodeButton %></button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

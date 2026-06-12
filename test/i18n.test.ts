@@ -6,13 +6,13 @@ describe('getMessages', () => {
     const t = getMessages('en');
 
     expect(t.codeSentTitle('owner@example.com')).toBe('Code sent to owner@example.com');
-    expect(t.emailText('123456')).toBe('Your admin access code: 123456');
+    expect(t.emailText('123456')).toBe('Your access code: 123456');
   });
 
   it('returns Russian messages', () => {
     const t = getMessages('ru');
 
     expect(t.codeSentTitle('owner@example.com')).toBe('Код отправлен на owner@example.com');
-    expect(t.emailText('123456')).toBe('Ваш код для входа: 123456');
+    expect(t.emailText('123456')).toBe('Ваш код доступа: 123456');
   });
 });

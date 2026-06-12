@@ -1,6 +1,24 @@
-<h2><%= t.redirectTitle %></h2>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        window.location.replace('<%= adminPath %>');
-    });
-</script>
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= t.pageTitle %></title>
+    <%- include('partials/styles') %>
+</head>
+<body>
+    <main class="gate-shell">
+        <section class="gate-panel gate-panel--center" aria-labelledby="redirect-title">
+            <div class="gate-spinner" aria-hidden="true"></div>
+            <h1 id="redirect-title"><%= t.redirectTitle %></h1>
+            <p class="gate-description"><%= t.redirectDescription %></p>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            window.location.replace('<%= adminPath %>');
+        });
+    </script>
+</body>
+</html>

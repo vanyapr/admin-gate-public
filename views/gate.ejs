@@ -1,13 +1,31 @@
-<h2>🛡 <%= t.gateTitle %></h2>
-<form method="POST" action="<%= basePath %>/request-code" onsubmit="handleSubmit(this)">
-    <input type="email" name="email" required placeholder="<%= t.emailPlaceholder %>" />
-    <button type="submit"><%= t.requestCodeButton %></button>
-</form>
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= t.pageTitle %></title>
+    <%- include('partials/styles') %>
+</head>
+<body>
+    <main class="gate-shell">
+        <section class="gate-panel" aria-labelledby="gate-title">
+            <h1 id="gate-title"><%= t.gateTitle %></h1>
+            <p class="gate-description"><%= t.gateDescription %></p>
 
-<script>
-    function handleSubmit(form) {
-        const button = form.querySelector('button');
-        button.disabled = true;
-        button.textContent = '<%= t.sendingButton %>';
-    }
-</script>
+            <form class="gate-form" method="POST" action="<%= basePath %>/request-code" onsubmit="handleSubmit(this)">
+                <label for="email"><%= t.emailLabel %></label>
+                <input id="email" type="email" name="email" required autofocus autocomplete="email" placeholder="<%= t.emailPlaceholder %>" />
+                <button type="submit"><%= t.requestCodeButton %></button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        function handleSubmit(form) {
+            const button = form.querySelector('button');
+            button.disabled = true;
+            button.textContent = '<%= t.sendingButton %>';
+        }
+    </script>
+</body>
+</html>

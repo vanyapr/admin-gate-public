@@ -88,7 +88,7 @@ export const createApp = ({
   app.get(config.basePath, (_, res) => {
     res.clearCookie('email_validated', { path: config.basePath });
     res.clearCookie('current_email', { path: config.basePath });
-    res.render('gate', { basePath: config.basePath, t });
+    res.render('gate', { basePath: config.basePath, locale: config.locale, t });
   });
 
   app.post(`${config.basePath}/request-code`, async (req, res) => {
@@ -134,7 +134,7 @@ export const createApp = ({
       return res.redirect(config.basePath);
     }
 
-    return res.render('enter-code', { basePath: config.basePath, email, t });
+    return res.render('enter-code', { basePath: config.basePath, email, locale: config.locale, t });
   });
 
   app.post(`${config.basePath}/verify-code`, (req, res) => {
@@ -175,7 +175,12 @@ export const createApp = ({
   });
 
   app.get(`${config.basePath}/redirect`, (_, res) => {
-    res.render('redirect', { adminPath: config.adminPath, t });
+    res.render('redirect', {
+      adminPath: config.adminPath,
+      basePath: config.basePath,
+      locale: config.locale,
+      t
+    });
   });
 
   app.use((_, res) => {

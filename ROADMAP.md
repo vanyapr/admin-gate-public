@@ -10,6 +10,8 @@
 - Docker image build path.
 - English and Russian documentation.
 - English and Russian application UI and email text through file-based locales and `ADMIN_GATE_LOCALE`.
+- Polished responsive application screens with inline CSS and no public style asset path.
+- Neutral public UI copy that avoids exposing product or admin implementation details.
 
 ## Next
 

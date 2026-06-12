@@ -82,6 +82,10 @@ Application texts are stored in locale files:
 
 Choose the active language through `ADMIN_GATE_LOCALE`; no code changes are needed for deployment.
 
+Public screen copy is intentionally neutral. It should tell an allowed user what to do, but it should not explain the protected product, admin URL, or security scheme to a stranger. Keep implementation details in documentation, not on the public gate screen.
+
+The gate screen keeps its minimal CSS inline, so it does not expose an extra public asset URL that hints at the protection layer.
+
 ## Local Run
 
 ```bash

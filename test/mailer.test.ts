@@ -23,8 +23,8 @@ describe('createMailer', () => {
     expect(mocks.sendMail).toHaveBeenCalledWith({
       from: config.smtp.from,
       to: 'owner@example.com',
-      subject: 'Admin access code',
-      text: 'Your admin access code: 123456'
+      subject: 'Access code',
+      text: 'Your access code: 123456'
     });
   });
 
@@ -39,8 +39,8 @@ describe('createMailer', () => {
     expect(mocks.sendMail).toHaveBeenCalledWith({
       from: config.smtp.from,
       to: 'owner@example.com',
-      subject: 'Код доступа к админке',
-      text: 'Ваш код для входа: 123456'
+      subject: 'Код доступа',
+      text: 'Ваш код доступа: 123456'
     });
   });
 });

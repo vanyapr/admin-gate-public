@@ -17,8 +17,13 @@ describe('admin gate app', () => {
     const response = await request(app).get('/admin-gate');
 
     expect(response.status).toBe(200);
-    expect(response.text).toContain('Confirm admin access');
-    expect(response.text).toContain('Get code');
+    expect(response.text).toContain('<html lang="en">');
+    expect(response.text).toContain('<style>');
+    expect(response.text).not.toContain('/admin-gate/assets');
+    expect(response.text).toContain('Access check');
+    expect(response.text).toContain('Continue');
+    expect(response.text).not.toContain('Admin Gate');
+    expect(response.text).not.toContain('admin panel');
   });
 
   it('renders the Russian email form', async () => {
@@ -30,8 +35,11 @@ describe('admin gate app', () => {
     const response = await request(app).get('/admin-gate');
 
     expect(response.status).toBe(200);
-    expect(response.text).toContain('Подтвердите права доступа');
-    expect(response.text).toContain('Получить код');
+    expect(response.text).toContain('<html lang="ru">');
+    expect(response.text).toContain('Проверка доступа');
+    expect(response.text).toContain('Продолжить');
+    expect(response.text).not.toContain('Admin Gate');
+    expect(response.text).not.toContain('админ');
   });
 
   it('rejects malformed code requests', async () => {
@@ -83,6 +91,7 @@ describe('admin gate app', () => {
     expect(enterCode.status).toBe(200);
     expect(enterCode.text).toContain('owner@example.com');
     expect(enterCode.text).toContain('Code sent to owner@example.com');
+    expect(enterCode.text).toContain('autocomplete="one-time-code"');
   });
 
   it('uses the default six-digit code generator', async () => {
@@ -268,7 +277,7 @@ describe('admin gate app', () => {
     const missing = await request(app).get('/missing');
 
     expect(redirect.status).toBe(200);
-    expect(redirect.text).toContain('Redirecting to the admin login');
+    expect(redirect.text).toContain('Access confirmed');
     expect(redirect.text).toContain('/admin');
     expect(missing.status).toBe(404);
   });

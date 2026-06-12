@@ -1,14 +1,20 @@
 import type { Messages } from '../i18n';
 
 export const messages: Messages = {
-  gateTitle: 'Confirm admin access',
+  pageTitle: 'Access check',
+  gateTitle: 'Access check',
+  gateDescription: 'Enter your email address.',
+  emailLabel: 'Email',
   emailPlaceholder: 'email@example.com',
-  requestCodeButton: 'Get code',
+  requestCodeButton: 'Continue',
   sendingButton: 'Sending...',
   codeSentTitle: (email) => `Code sent to ${email}`,
+  codeDescription: 'Enter the code from your email.',
+  codeLabel: 'Code',
   codePlaceholder: 'Enter code',
-  verifyCodeButton: 'Confirm',
-  redirectTitle: 'Redirecting to the admin login',
-  emailSubject: 'Admin access code',
-  emailText: (code) => `Your admin access code: ${code}`
+  verifyCodeButton: 'Continue',
+  redirectTitle: 'Access confirmed',
+  redirectDescription: 'Redirecting...',
+  emailSubject: 'Access code',
+  emailText: (code) => `Your access code: ${code}`
 };
