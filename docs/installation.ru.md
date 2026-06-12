@@ -154,6 +154,8 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 Токен рендерится в nginx `http` context как `map` из значения cookie в `$admin_gate_has_session`. Поэтому защищенные запросы дешевые: после успешного входа nginx проверяет cookie локально и не дергает Docker container.
 
+Это значит, что session token находится в nginx config. Считайте `/etc/nginx/conf.d/admin_gate_limits.conf` конфигом с секретом: держите обычный root-only доступ к серверу, не вставляйте файл в публичные тикеты и ротируйте `admin_gate_session_token`, если он утек. Выигрыш — hot path: защищенный запрос стоит nginx одного чтения cookie и одного сравнения строки.
+
 `admin_gate_include_path` устанавливает public gate locations, внутренний `/_admin_gate_auth` endpoint и turnkey protected `location` block для каждого значения из `admin_gate_protected_paths`.
 
 Поставьте `admin_gate_render_protected_locations: false`, если у вас уже есть nginx `location` blocks для защищаемых routes. В этом режиме playbook все равно установит gate UI locations и `/_admin_gate_auth`, но не будет генерировать конкурирующие protected `location` blocks.

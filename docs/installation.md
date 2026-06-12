@@ -154,6 +154,8 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 The token is rendered into the nginx `http` context as a `map` from the configured cookie value to `$admin_gate_has_session`. That makes protected requests cheap: nginx checks the cookie locally and does not call the Docker container after login succeeds.
 
+This means the session token is present in nginx config. Treat `/etc/nginx/conf.d/admin_gate_limits.conf` as a secret-bearing config file: keep normal root-only server access, do not paste it into public tickets, and rotate `admin_gate_session_token` if it leaks. The payoff is the hot path: protected requests cost nginx one cookie lookup and one string comparison.
+
 `admin_gate_include_path` installs the public gate locations, the internal `/_admin_gate_auth` endpoint, and a turnkey protected `location` block for each `admin_gate_protected_paths` entry.
 
 Set `admin_gate_render_protected_locations: false` when you already have nginx `location` blocks for protected routes. In that mode, the playbook still installs the gate UI locations and `/_admin_gate_auth`, but it does not generate competing protected `location` blocks.

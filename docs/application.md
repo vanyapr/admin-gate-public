@@ -443,6 +443,11 @@ Why this is static:
 - Protected requests do not make a subrequest to the Node.js container.
 - Rotating `ADMIN_GATE_SESSION_TOKEN` immediately invalidates existing gate cookies.
 
+Tradeoff:
+
+- The token is present in nginx config, so nginx config must be treated as secret-bearing server configuration.
+- The hot path is effectively free for this use case: one nginx cookie variable lookup and one string comparison, with no Docker container roundtrip.
+
 Why the cookie is still HTTP-only:
 
 - Browser JavaScript should not read the session token.

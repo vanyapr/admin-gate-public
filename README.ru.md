@@ -110,6 +110,8 @@ ADMIN_PATHS=/admin,/makaroshki
 
 `ADMIN_GATE_SESSION_TOKEN` — значение, которое nginx принимает в успешной gate-cookie. Сгенерируйте случайное base64url или hex значение длиной минимум 32 символа. Ротация этого значения инвалидирует текущие gate-сессии.
 
+Да, этот токен рендерится в nginx config, и его нужно считать секретом. Это осознанный tradeoff: зато nginx валидирует защищенные запросы локальным сравнением строки, без запроса в Admin Gate container на каждый admin page load.
+
 Пример для WordPress:
 
 ```bash
