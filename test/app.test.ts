@@ -266,8 +266,10 @@ describe('admin gate app', () => {
       generateCode: () => '123456'
     });
 
+    const gate = await request(app).get('/admin-gate?return_to=/makaroshki/settings');
     const requestCode = await request(app)
       .post('/admin-gate/request-code')
+      .set('Cookie', gate.headers['set-cookie'])
       .type('form')
       .send({ email: 'owner@example.com' });
 
@@ -279,10 +281,12 @@ describe('admin gate app', () => {
     const cookies = Array.isArray(verify.headers['set-cookie'])
       ? verify.headers['set-cookie']
       : [verify.headers['set-cookie']];
-    const redirect = await request(app).get('/admin-gate/redirect');
+    const redirect = await request(app)
+      .get('/admin-gate/redirect')
+      .set('Cookie', [...gate.headers['set-cookie'], ...cookies]);
 
     expect(cookies.join(';')).toContain('Path=/makaroshki');
-    expect(redirect.text).toContain('/makaroshki');
+    expect(redirect.text).toContain('/makaroshki/settings');
   });
 
   it('uses a root-scoped session cookie for multiple protected paths', async () => {
@@ -297,8 +301,10 @@ describe('admin gate app', () => {
       generateCode: () => '123456'
     });
 
+    const gate = await request(app).get('/admin-gate?return_to=/makaroshki/reports?tab=today');
     const requestCode = await request(app)
       .post('/admin-gate/request-code')
+      .set('Cookie', gate.headers['set-cookie'])
       .type('form')
       .send({ email: 'owner@example.com' });
 
@@ -310,10 +316,37 @@ describe('admin gate app', () => {
     const cookies = Array.isArray(verify.headers['set-cookie'])
       ? verify.headers['set-cookie']
       : [verify.headers['set-cookie']];
-    const redirect = await request(app).get('/admin-gate/redirect');
+    const redirect = await request(app)
+      .get('/admin-gate/redirect')
+      .set('Cookie', [...gate.headers['set-cookie'], ...cookies]);
 
     expect(cookies.join(';')).toContain('Path=/');
-    expect(redirect.text).toContain('/admin');
+    expect(redirect.text).toContain('/makaroshki/reports?tab=today');
+  });
+
+  it('falls back to the first protected path for unsafe return targets', async () => {
+    const app = createApp({
+      config: testConfig(),
+      mailer: { sendCode: vi.fn() }
+    });
+
+    const gate = await request(app).get('/admin-gate?return_to=https://evil.example/admin');
+    const redirect = await request(app).get('/admin-gate/redirect').set('Cookie', gate.headers['set-cookie']);
+
+    expect(redirect.text).toContain('data-return-to="/admin"');
+    expect(redirect.text).not.toContain('evil.example');
+  });
+
+  it('uses the first return target when query parser receives repeated values', async () => {
+    const app = createApp({
+      config: testConfig(),
+      mailer: { sendCode: vi.fn() }
+    });
+
+    const gate = await request(app).get('/admin-gate?return_to=/admin/reports&return_to=/admin/other');
+    const redirect = await request(app).get('/admin-gate/redirect').set('Cookie', gate.headers['set-cookie']);
+
+    expect(redirect.text).toContain('data-return-to="/admin/reports"');
   });
 
   it('rejects missing or invalid session cookies', async () => {
@@ -340,7 +373,7 @@ describe('admin gate app', () => {
 
     expect(redirect.status).toBe(200);
     expect(redirect.text).toContain('Access confirmed');
-    expect(redirect.text).toContain('/admin');
+    expect(redirect.text).toContain('data-return-to="/admin"');
     expect(missing.status).toBe(404);
   });
 

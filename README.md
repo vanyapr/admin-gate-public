@@ -8,7 +8,7 @@ Minimal email-code gate for protected web routes behind nginx.
 
 Many small and medium projects leave admin routes, CMS login pages, or internal panels available on the public internet. Even with strong passwords, that creates a cheap target for automated brute-force attempts, credential stuffing, noisy bot traffic, and extra load on the real backend.
 
-Admin Gate adds a small authentication layer in front of a configurable protected path, without changing the protected application itself.
+Admin Gate adds a small authentication layer in front of configurable protected route prefixes, without changing the protected site or application itself.
 
 It is meant to cover the same practical need as a Cloudflare-style DMZ or access layer for web applications: keep sensitive admin URLs away from anonymous public traffic. The difference is that Admin Gate is self-hosted and nginx-native, so it fits projects where Cloudflare is not acceptable because of infrastructure policy, compliance, cost, traffic routing, or simple preference.
 
@@ -21,9 +21,10 @@ Admin Gate provides two-factor authentication through email:
 3. Admin Gate checks the email against `ADMIN_GATE_EMAIL_WHITELIST`.
 4. Admin Gate sends a one-time code to that email address.
 5. After the correct code is entered, Admin Gate writes an HTTP-only JWT cookie.
-6. Nginx protects the configured path with `auth_request` and asks Admin Gate whether the cookie is valid.
+6. The browser returns to the originally requested protected URL.
+7. Nginx protects the configured path with `auth_request` and asks Admin Gate whether the cookie is valid.
 
-The protected backend only receives traffic after this email-code check passes.
+The original site route receives traffic only after this email-code check passes. In nginx terms, Admin Gate is a guard in front of the configured route prefix; after the cookie is valid, nginx passes the request to the next configured upstream or site handler.
 
 ## What It Is
 

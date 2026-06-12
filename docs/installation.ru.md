@@ -50,8 +50,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]' \
-  -e admin_backend_upstream='http://127.0.0.1:8080'
+  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]'
 ```
 
 Полезные переменные:
@@ -80,6 +79,8 @@ admin_gate_install_docker: true
 ```
 
 Запрос email-кода и проверка кода ограничены по частоте на стороне nginx до попадания трафика в Node.js. `admin_gate_email_limit_rate` защищает `/admin-gate/request-code`; `admin_gate_verify_limit_rate` защищает `/admin-gate/verify-code`.
+
+`admin_backend_upstream` — это следующий hop для защищенных запросов после валидной gate-cookie. Это может быть исходный app upstream, другой локальный nginx listener, PHP-FPM через вашу текущую nginx-схему или любой внутренний HTTP service, который обычно обслуживает защищаемый route. `http://127.0.0.1:8080` — только пример по умолчанию.
 
 После завершения playbook проверьте:
 
@@ -193,4 +194,4 @@ curl -I http://127.0.0.1:3003/admin-gate
 curl -I https://example.com/admin
 ```
 
-Неаутентифицированные запросы должны редиректиться на `/admin-gate`. После успешной проверки email-кода nginx должен проксировать защищаемые routes в `admin_backend`.
+Неаутентифицированные запросы должны редиректиться на `/admin-gate` со значением `return_to`. Например, запрос к `https://example.com/makaroshki/reports` редиректится на `/admin-gate?return_to=/makaroshki/reports`; после принятого кода браузер возвращается на `/makaroshki/reports`, а nginx пропускает этот запрос дальше в настроенный next hop.

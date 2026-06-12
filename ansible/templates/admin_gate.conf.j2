@@ -46,7 +46,7 @@ location = /_admin_gate_auth {
 {% for protected_path in protected_paths %}
 location ^~ {{ protected_path }} {
     auth_request /_admin_gate_auth;
-    error_page 401 =302 {{ admin_gate_base_path }};
+    error_page 401 =302 {{ admin_gate_base_path }}?return_to=$request_uri;
 
     proxy_pass {{ admin_backend_upstream }};
     proxy_http_version 1.1;

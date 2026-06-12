@@ -21,6 +21,7 @@ export type AppDependencies = {
 
 const codes = new Map<string, CodeRecord>();
 const attempts = new Map<string, number[]>();
+const returnToCookieName = 'return_to';
 
 export const getClientIp = (req: Request): string => req.ip || req.socket.remoteAddress || 'unknown';
 
@@ -49,6 +50,29 @@ const hasValidSession = (token: unknown, config: AppConfig): boolean => {
   } catch {
     return false;
   }
+};
+
+const firstQueryValue = (value: unknown): string | undefined => {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (Array.isArray(value) && typeof value[0] === 'string') {
+    return value[0];
+  }
+  return undefined;
+};
+
+const isAllowedReturnTo = (value: string, config: AppConfig): boolean =>
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  config.adminPaths.some((adminPath) => value.startsWith(adminPath));
+
+const getSafeReturnTo = (value: unknown, config: AppConfig): string => {
+  const returnTo = firstQueryValue(value);
+  if (!returnTo || !isAllowedReturnTo(returnTo, config)) {
+    return config.adminPath;
+  }
+  return returnTo;
 };
 
 export const resetStoresForTests = (): void => {
@@ -85,9 +109,16 @@ export const createApp = ({
     next();
   });
 
-  app.get(config.basePath, (_, res) => {
+  app.get(config.basePath, (req, res) => {
     res.clearCookie('email_validated', { path: config.basePath });
     res.clearCookie('current_email', { path: config.basePath });
+    res.cookie(returnToCookieName, getSafeReturnTo(req.query.return_to, config), {
+      httpOnly: true,
+      maxAge: config.codeTtlMs,
+      path: config.basePath,
+      sameSite: 'lax',
+      secure: req.secure
+    });
     res.render('gate', { basePath: config.basePath, locale: config.locale, t });
   });
 
@@ -174,11 +205,18 @@ export const createApp = ({
     return res.sendStatus(204);
   });
 
-  app.get(`${config.basePath}/redirect`, (_, res) => {
+  app.get(`${config.basePath}/redirect`, (req, res) => {
+    const returnTo =
+      typeof req.cookies[returnToCookieName] === 'string' &&
+      isAllowedReturnTo(req.cookies[returnToCookieName], config)
+        ? req.cookies[returnToCookieName]
+        : config.adminPath;
+
+    res.clearCookie(returnToCookieName, { path: config.basePath });
     res.render('redirect', {
-      adminPath: config.adminPath,
       basePath: config.basePath,
       locale: config.locale,
+      returnTo,
       t
     });
   });

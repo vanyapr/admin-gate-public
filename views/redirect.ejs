@@ -6,7 +6,7 @@
     <title><%= t.pageTitle %></title>
     <%- include('partials/styles') %>
 </head>
-<body>
+<body data-return-to="<%= returnTo %>">
     <main class="gate-shell">
         <section class="gate-panel gate-panel--center" aria-labelledby="redirect-title">
             <div class="gate-spinner" aria-hidden="true"></div>
@@ -17,7 +17,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            window.location.replace('<%= adminPath %>');
+            window.location.replace(document.body.dataset.returnTo || '/');
         });
     </script>
 </body>

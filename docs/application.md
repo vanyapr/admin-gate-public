@@ -4,16 +4,16 @@ This document explains how Admin Gate works internally. It is intentionally deta
 
 ## Product Shape
 
-Admin Gate is a small Express application that sits behind nginx and in front of a protected backend route.
+Admin Gate is a small Express application that sits behind nginx and in front of protected route prefixes.
 
 The system has four moving parts:
 
 - nginx receives public traffic.
 - Admin Gate handles the email-code flow.
 - SMTP delivers one-time codes.
-- The protected backend receives traffic only after nginx accepts the Admin Gate session cookie.
+- The original protected route receives traffic only after nginx accepts the Admin Gate session cookie.
 
-The application intentionally does not know how the protected backend authenticates its own users. Admin Gate only answers one question for nginx: "Does this request have a valid gate session cookie?"
+The application intentionally does not know how the protected site or backend authenticates its own users. Admin Gate only answers one question for nginx: "Does this request have a valid gate session cookie?"
 
 ## Request Flow
 
@@ -23,14 +23,15 @@ The normal flow is:
 2. nginx runs `auth_request /_admin_gate_auth`.
 3. nginx calls `GET /admin-gate/check` on the Admin Gate container.
 4. If the session cookie is missing or invalid, Admin Gate returns `401`.
-5. nginx redirects the browser to `/admin-gate`.
+5. nginx redirects the browser to `/admin-gate?return_to=$request_uri`.
 6. The user enters an allowed email address.
 7. Admin Gate sends a one-time code to that email address.
 8. The user enters the code.
 9. Admin Gate writes an HTTP-only JWT cookie scoped to the protected route prefix, or to `/` when multiple protected prefixes are configured.
-10. nginx starts allowing requests to the protected backend.
+10. The redirect page sends the browser back to the originally requested protected URL.
+11. nginx starts allowing that protected route request to reach the configured next hop.
 
-This keeps the protected backend unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
+This keeps the protected site unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
 
 ## `src/server.ts`
 
@@ -63,7 +64,7 @@ Fields:
 - `port`: TCP port for the Express process.
 - `locale`: active UI/email locale, currently `en` or `ru`.
 - `basePath`: public path where the gate UI lives, default `/admin-gate`.
-- `adminPath`: first protected route prefix and post-login redirect target, default `/admin`.
+- `adminPath`: first protected route prefix and fallback post-login redirect target, default `/admin`.
 - `adminPaths`: all protected route prefixes parsed from `ADMIN_PATHS` or legacy `ADMIN_PATH`.
 - `adminCookiePath`: cookie path. It is the single protected path for one-prefix deployments and `/` when multiple prefixes are configured.
 - `jwtSecret`: signing key for gate session cookies.
@@ -454,6 +455,52 @@ Why:
 - `/check` must be fast and binary: valid session or no valid session.
 - nginx only needs a `204` or `401` answer.
 
+### `firstQueryValue(value)`
+
+Normalizes a query value that may be a string or an array.
+
+What it does:
+
+- Returns the string directly when the query value is a string.
+- Returns the first item when repeated query parameters produce an array.
+- Returns `undefined` for everything else.
+
+Why:
+
+- `return_to` is only allowed to have one effective value.
+- Repeated query parameters should not make redirect behavior ambiguous.
+
+### `isAllowedReturnTo(value, config)`
+
+Checks whether a post-login redirect target is safe.
+
+What it requires:
+
+- The value must start with `/`.
+- The value must not start with `//`.
+- The value must start with one of the configured protected route prefixes.
+
+Why:
+
+- Admin Gate must redirect back to local protected routes only.
+- Full external URLs would create an open redirect.
+- Returning only to configured protected prefixes keeps the gate aligned with nginx.
+
+### `getSafeReturnTo(value, config)`
+
+Chooses the redirect target used after successful code verification.
+
+What it does:
+
+- Reads the first query value.
+- Accepts it only when `isAllowedReturnTo(...)` passes.
+- Falls back to `config.adminPath` otherwise.
+
+Why:
+
+- The normal flow should return the browser to the originally requested protected URL.
+- Manual visits to the gate still need a deterministic fallback.
+
 ### `resetStoresForTests()`
 
 Clears the in-memory code and attempt maps.
@@ -520,8 +567,9 @@ What happens:
 1. Clears old temporary cookies:
    - `email_validated`
    - `current_email`
-2. Renders `views/gate.ejs`.
-3. Passes:
+2. Stores a safe `return_to` cookie from the query string, or falls back to `adminPath`.
+3. Renders `views/gate.ejs`.
+4. Passes:
    - `basePath`
    - `locale`
    - localized messages `t`
@@ -529,6 +577,7 @@ What happens:
 Why:
 
 - Starting a new flow should discard stale temporary state.
+- The gate must know which protected URL to return to after the code is accepted.
 - The first screen should be deterministic.
 
 Note:
@@ -570,7 +619,7 @@ Why `current_email` is a temporary cookie:
 Why the cookie is scoped to `basePath`:
 
 - Temporary flow state is only needed on gate routes.
-- It should not be sent to the protected backend route.
+- It should not be sent to the protected site route.
 
 ### `GET {basePath}/enter-code`
 
@@ -648,7 +697,7 @@ Why `204`:
 
 Why `401`:
 
-- nginx maps it to a redirect through `error_page 401 =302 {basePath}`.
+- nginx maps it to a redirect through `error_page 401 =302 {basePath}?return_to=$request_uri`.
 
 ### `GET {basePath}/redirect`
 
@@ -657,7 +706,8 @@ Intermediate redirect page after successful verification.
 What happens:
 
 - Renders `views/redirect.ejs`.
-- The page redirects the browser to `config.adminPath`, which is the first configured protected path.
+- The page redirects the browser to the saved `return_to` path when it is still safe.
+- If `return_to` is missing or invalid, it falls back to `config.adminPath`, which is the first configured protected path.
 
 Why not redirect directly from `POST /verify-code` to the protected path:
 
@@ -729,12 +779,14 @@ Contains:
 
 - neutral success text
 - minimal spinner
-- JavaScript redirect to `adminPath`
+- escaped `data-return-to` attribute
+- JavaScript redirect to the safe return target
 
 Why:
 
 - It gives a visible transition after a successful code.
 - It keeps the final navigation client-side and simple.
+- It avoids placing an unescaped redirect target directly inside JavaScript source.
 
 ### `views/partials/styles.ejs`
 
@@ -850,7 +902,7 @@ Purpose:
 ```nginx
 location ^~ /admin {
     auth_request /_admin_gate_auth;
-    error_page 401 =302 /admin-gate;
+    error_page 401 =302 /admin-gate?return_to=$request_uri;
     proxy_pass http://admin_backend;
 }
 ```
@@ -859,7 +911,7 @@ Purpose:
 
 - Protects the chosen route prefix.
 - Redirects unauthenticated users to the gate.
-- Proxies authenticated users to the backend.
+- Proxies authenticated users to the configured next hop for the protected route.
 
 Why nginx `auth_request`:
 

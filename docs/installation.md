@@ -50,8 +50,7 @@ ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
   -e admin_gate_smtp_user='mailer@example.com' \
   -e admin_gate_smtp_pass='change-me' \
   -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
-  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]' \
-  -e admin_backend_upstream='http://127.0.0.1:8080'
+  -e 'admin_gate_protected_paths=["/admin","/makaroshki"]'
 ```
 
 Useful variables:
@@ -80,6 +79,8 @@ admin_gate_install_docker: true
 ```
 
 The email-code request endpoint and code verification endpoint are rate-limited at nginx before traffic reaches Node.js. `admin_gate_email_limit_rate` protects `/admin-gate/request-code`; `admin_gate_verify_limit_rate` protects `/admin-gate/verify-code`.
+
+`admin_backend_upstream` is the next hop for protected requests after the gate cookie is valid. It can be the original app upstream, another local nginx listener, PHP-FPM through your existing nginx layout, or any internal HTTP service that normally serves the protected route. `http://127.0.0.1:8080` is only the default example.
 
 After the playbook finishes, check:
 
@@ -193,4 +194,4 @@ Check the public route:
 curl -I https://example.com/admin
 ```
 
-Unauthenticated requests should redirect to `/admin-gate`. After a successful email-code check, nginx should proxy the protected routes to `admin_backend`.
+Unauthenticated requests should redirect to `/admin-gate` with a `return_to` value. For example, a request to `https://example.com/makaroshki/reports` redirects to `/admin-gate?return_to=/makaroshki/reports`; after the code is accepted, the browser goes back to `/makaroshki/reports`, and nginx lets that request continue to the configured next hop.
