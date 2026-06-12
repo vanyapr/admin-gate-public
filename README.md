@@ -26,6 +26,14 @@ Admin Gate provides two-factor authentication through email:
 
 The original site route receives traffic only after this email-code check passes. In nginx terms, Admin Gate is a guard in front of the configured route prefix; after the cookie is valid, nginx passes the request to the next configured upstream or site handler.
 
+## Features
+
+- Protects one or more nginx route prefixes such as `/admin`, `/cms`, or `/makaroshki`.
+- Returns the browser to the originally requested protected URL after successful email-code verification.
+- Keeps the protected site unchanged: Admin Gate only decides whether nginx should allow the request through.
+- Rate-limits email-code requests and code verification at nginx before traffic reaches Node.js.
+- Supports English and Russian UI/email text through locale files.
+
 ## What It Is
 
 Admin Gate is:

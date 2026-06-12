@@ -33,6 +33,14 @@ The normal flow is:
 
 This keeps the protected site unchanged. It also keeps the public gate screen neutral: it tells legitimate users what to do, but does not explain the protected product or security scheme to strangers.
 
+## User-Facing Features
+
+- Protect one or more route prefixes on an existing nginx server.
+- Run the email-code gate without changing the protected site.
+- Return the browser to the exact protected URL that originally triggered the gate.
+- Keep the public gate screen neutral and avoid exposing protected product details.
+- Rate-limit email-code and code-verification endpoints at nginx before Node.js receives the request.
+
 ## `src/server.ts`
 
 `src/server.ts` is the process entrypoint.
