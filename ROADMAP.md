@@ -6,7 +6,7 @@
 - TypeScript runtime structure.
 - Test suite with coverage gate.
 - Nginx integration through `auth_request`.
-- Minimal Ansible playbook for nginx include installation.
+- Ansible playbook for Docker build/run deployment and nginx include installation.
 - Docker image build path.
 - English and Russian documentation.
 - English and Russian application UI and email text through file-based locales and `ADMIN_GATE_LOCALE`.

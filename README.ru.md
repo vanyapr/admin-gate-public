@@ -129,16 +129,40 @@ Include защищает `/admin` и проксирует `/admin-gate` в эт�
 
 ## Ansible
 
-Минимальная установка nginx include:
+Деплой Docker + nginx:
 
 ```bash
 ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
-  -e admin_gate_server_name=example.com \
-  -e admin_gate_upstream=http://127.0.0.1:3003 \
-  -e admin_backend_upstream=http://127.0.0.1:8080
+  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
+  -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
+  -e admin_gate_smtp_host='smtp.example.com' \
+  -e admin_gate_smtp_port='465' \
+  -e admin_gate_smtp_secure='true' \
+  -e admin_gate_smtp_user='mailer@example.com' \
+  -e admin_gate_smtp_pass='change-me' \
+  -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
+  -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
-Playbook устанавливает только nginx include и reload’ит nginx после проверки конфигурации.
+Playbook копирует текущий checkout в `/opt/admin-gate`, пишет `/opt/admin-gate/.env`, собирает локальный Docker image, перезапускает контейнер на `127.0.0.1:3003`, устанавливает nginx include, проверяет nginx и reload’ит nginx.
+
+Для настоящих секретов используйте inventory variables или Ansible Vault, а не передачу значений через shell history.
+
+Полезные переменные деплоя:
+
+```yaml
+admin_gate_deploy_dir: /opt/admin-gate
+admin_gate_container_name: admin-gate
+admin_gate_image_name: admin-gate:local
+admin_gate_host: 127.0.0.1
+admin_gate_port: 3003
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+admin_backend_upstream: http://127.0.0.1:8080
+admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+admin_gate_install_docker: true
+```
 
 ## Docker
 

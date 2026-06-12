@@ -129,16 +129,40 @@ You can attach the include to one specific domain, as shown above, or to a wider
 
 ## Ansible
 
-Minimal nginx installation:
+Docker + nginx deployment:
 
 ```bash
 ansible-playbook -i inventory.ini ansible/admin-gate-nginx.yml \
-  -e admin_gate_server_name=example.com \
-  -e admin_gate_upstream=http://127.0.0.1:3003 \
-  -e admin_backend_upstream=http://127.0.0.1:8080
+  -e admin_gate_jwt_secret='change-me-to-a-long-random-string' \
+  -e admin_gate_email_whitelist='owner@example.com,admin@example.com' \
+  -e admin_gate_smtp_host='smtp.example.com' \
+  -e admin_gate_smtp_port='465' \
+  -e admin_gate_smtp_secure='true' \
+  -e admin_gate_smtp_user='mailer@example.com' \
+  -e admin_gate_smtp_pass='change-me' \
+  -e 'admin_gate_smtp_from=Access <mailer@example.com>' \
+  -e admin_backend_upstream='http://127.0.0.1:8080'
 ```
 
-The playbook installs only the nginx include and reloads nginx after validation.
+The playbook copies the current checkout to `/opt/admin-gate`, writes `/opt/admin-gate/.env`, builds a local Docker image, restarts the container on `127.0.0.1:3003`, installs the nginx include, validates nginx, and reloads nginx.
+
+Use inventory variables or Ansible Vault for real secrets instead of passing them directly in shell history.
+
+Useful deployment variables:
+
+```yaml
+admin_gate_deploy_dir: /opt/admin-gate
+admin_gate_container_name: admin-gate
+admin_gate_image_name: admin-gate:local
+admin_gate_host: 127.0.0.1
+admin_gate_port: 3003
+admin_gate_email_whitelist:
+  - owner@example.com
+  - admin@example.com
+admin_backend_upstream: http://127.0.0.1:8080
+admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
+admin_gate_install_docker: true
+```
 
 ## Docker
 

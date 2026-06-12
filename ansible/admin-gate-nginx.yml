@@ -1,12 +1,120 @@
 ---
-- name: Install Admin Gate nginx include
+- name: Deploy Admin Gate with Docker and nginx
   hosts: all
   become: true
   vars:
+    admin_gate_deploy_dir: /opt/admin-gate
+    admin_gate_container_name: admin-gate
+    admin_gate_image_name: admin-gate:local
+    admin_gate_host: 127.0.0.1
+    admin_gate_port: 3003
+    admin_gate_container_port: 3003
+    admin_gate_base_path: /admin-gate
+    admin_gate_admin_path: /admin
+    admin_gate_locale: en
+    admin_gate_cookie_name: admin_gate_session
+    admin_gate_cookie_max_age_seconds: 86400
+    admin_gate_code_ttl_seconds: 300
+    admin_gate_attempt_window_seconds: 600
+    admin_gate_attempt_limit: 10
     admin_gate_include_path: /etc/nginx/includes/admin_gate.conf
-    admin_gate_upstream: http://127.0.0.1:3003
+    admin_gate_upstream: "http://{{ admin_gate_host }}:{{ admin_gate_port }}"
     admin_backend_upstream: http://127.0.0.1:8080
+    admin_gate_install_docker: true
+    admin_gate_docker_packages:
+      - docker.io
+    admin_gate_required_files:
+      - Dockerfile
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+      - src
+      - views
   tasks:
+    - name: Validate required Admin Gate settings
+      ansible.builtin.assert:
+        that:
+          - admin_gate_jwt_secret is defined
+          - admin_gate_jwt_secret | length >= 32
+          - admin_gate_email_whitelist is defined
+          - admin_gate_email_whitelist | length > 0
+          - admin_gate_smtp_host is defined
+          - admin_gate_smtp_port is defined
+          - admin_gate_smtp_secure is defined
+          - admin_gate_smtp_user is defined
+          - admin_gate_smtp_pass is defined
+          - admin_gate_smtp_from is defined
+        fail_msg: "Set required Admin Gate secrets/settings through inventory, --extra-vars, or Ansible Vault."
+
+    - name: Install Docker packages
+      ansible.builtin.package:
+        name: "{{ admin_gate_docker_packages }}"
+        state: present
+      when: admin_gate_install_docker
+
+    - name: Ensure Docker service is running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Ensure deploy directory exists
+      ansible.builtin.file:
+        path: "{{ admin_gate_deploy_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Remove stale source directories
+      ansible.builtin.file:
+        path: "{{ admin_gate_deploy_dir }}/{{ item }}"
+        state: absent
+      loop:
+        - src
+        - views
+
+    - name: Copy Docker build source
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ admin_gate_deploy_dir }}/"
+        owner: root
+        group: root
+        mode: preserve
+      loop: "{{ admin_gate_required_files }}"
+
+    - name: Write Admin Gate environment file
+      ansible.builtin.template:
+        src: admin_gate.env.j2
+        dest: "{{ admin_gate_deploy_dir }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Build Admin Gate Docker image
+      ansible.builtin.command:
+        cmd: "docker build -t {{ admin_gate_image_name }} ."
+        chdir: "{{ admin_gate_deploy_dir }}"
+      changed_when: true
+
+    - name: Stop existing Admin Gate container
+      ansible.builtin.command: "docker rm -f {{ admin_gate_container_name }}"
+      register: admin_gate_remove_container
+      failed_when:
+        - admin_gate_remove_container.rc != 0
+        - "'No such container' not in admin_gate_remove_container.stderr"
+      changed_when: admin_gate_remove_container.rc == 0
+
+    - name: Start Admin Gate container
+      ansible.builtin.command: >-
+        docker run -d
+        --name {{ admin_gate_container_name }}
+        --restart unless-stopped
+        --env-file {{ admin_gate_deploy_dir }}/.env
+        -p {{ admin_gate_host }}:{{ admin_gate_port }}:{{ admin_gate_container_port }}
+        {{ admin_gate_image_name }}
+      changed_when: true
+
     - name: Ensure nginx include directory exists
       ansible.builtin.file:
         path: "{{ admin_gate_include_path | dirname }}"
